@@ -81,7 +81,7 @@
     var blob = new Blob([JSON.stringify(s, null, 1)], { type: 'application/json' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'ai-study-记录-' + day().replace(/-/g, '') + '.json';
+    a.download = 'huawei-ai-exam-notes-记录-' + day().replace(/-/g, '') + '.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
