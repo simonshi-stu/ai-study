@@ -91,6 +91,14 @@ assets/               样式、脚本、KaTeX 字体、mermaid、搜索索引
 - **纠错**：答案、解析、公式、图有问题，提 issue 说明位置和理由。
 - **补图或补讲解**：哪个知识点读完还是不懂，或者你有更好的画法，也欢迎在 issue 里描述或附图。
 
+## 许可 / License
+
+- **讲解内容**（知识卡文字、讲解、图解与配图、逐选项解析、自测题）采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)：可以转载和改编，但要署名 simonshi-stu、不能商用、改编后以同样方式共享。
+- **网站代码**（HTML 模板、样式和脚本）采用 MIT 许可。
+- **题目原文**（题干和选项）不在以上两个许可范围内，版权归原出处，仅作学习引用。
+
+The explanatory content (cards, explanations, diagrams) is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/); the website code is MIT. The original exam questions are not covered by either license and remain the property of their original authors. See [LICENSE](LICENSE).
+
 ## 版权与免责声明
 
 题目版权归原作者及原发布方所有，本站仅为个人学习整理，供学习交流使用，不得用于商业用途。如有侵权，请通过 [issue](https://github.com/simonshi-stu/huawei-ai-exam-notes/issues) 联系，会尽快删除相关内容。
