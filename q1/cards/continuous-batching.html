@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">大模型与工程</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="continuous-batching"></span>
   <a class="tag" href="../../search.html?q=continuous%20batching">continuous batching</a><a class="tag" href="../../search.html?q=%E9%9D%99%E6%80%81%E6%89%B9%E5%A4%84%E7%90%86">静态批处理</a><a class="tag" href="../../search.html?q=LLM%20serving">LLM serving</a><a class="tag" href="../../search.html?q=%E5%90%9E%E5%90%90">吞吐</a><a class="tag" href="../../search.html?q=%E8%B0%83%E5%BA%A6">调度</a><a class="tag" href="../../search.html?q=KV%20Cache">KV Cache</a>
 </div>
 <div class="card-layout">
@@ -190,7 +191,7 @@ batch 按最长请求对齐，短请求完成后其槽位不能接新请求，�
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P5424-q15"><a href="../papers/P5424.html#P5424-q15">P5424-q15</a>（2026-09-11，多选 12 分）</h3>
+<h3 id="P5424-q15" data-qkey="P5424-q15"><a href="../papers/P5424.html#P5424-q15">P5424-q15</a>（2026-09-11，多选 12 分）</h3>
 <blockquote>
 <p>Continuous batching 相对静态 batching，好处有哪些？</p>
 </blockquote>
@@ -257,7 +258,7 @@ batch 按最长请求对齐，短请求完成后其槽位不能接新请求，�
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

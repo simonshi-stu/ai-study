@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学习记录 · AI 学习站</title>
+<meta name="description" content="个人 AI 学习笔记：华为 AI 方向机考知识卡与 AI 应用项目。">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-root="../">
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../index.html">AI 学习站</a>
+    <nav class="sections"><a href="../q1/index.html" class="on">机考知识卡</a><a href="../ai-apps/index.html">AI 应用</a></nav>
+    <form class="search-box" action="../search.html" method="get" role="search">
+      <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
+    </form>
+  </div>
+  <nav class="subnav"><div class="wrap"><a href="../q1/index.html">总览</a><a href="../q1/category/index.html">分类</a><a href="../q1/papers/index.html">按场次</a><a href="../q1/quiz.html">刷题</a><a href="../q1/stats.html" class="on">学习记录</a></div></nav>
+</header>
+<main class="wrap">
+<h1>学习记录</h1>
+<p class="muted">根据你在刷题模式里的作答统计。「已掌握」只算标了「确定」并且答对的题；以前错过的题要连续两次确定答对才算掌握。</p>
+<div class="kpis" id="kpi"></div>
+<section class="panel"><h2>每道题的状态</h2><div id="dist"></div></section>
+<div class="panel-row">
+  <section class="panel"><h2>最近 14 天</h2><div class="days" id="days"></div>
+    <p class="muted small">每日目标 <input type="number" id="goal" min="1" max="500" class="goal-input"> 题</p></section>
+  <section class="panel"><h2>最需要回炉的知识卡</h2><ol class="weak" id="weak"></ol></section>
+</div>
+<section class="panel"><h2>各分类掌握情况</h2>
+<div class="table-wrap"><table class="cat-table"><thead><tr><th>分类</th><th>掌握（深色）/ 做过（浅色）</th><th>已掌握</th><th>做过</th><th>待复习</th></tr></thead><tbody id="cats"></tbody></table></div></section>
+<section class="panel"><h2>记录管理</h2><div id="data-panel"></div></section>
+</main>
+<footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
+<script src="../assets/app.js"></script>
+<script src="../q1/quiz-data.js"></script>
+<script src="../assets/study.js"></script>
+<script src="../assets/stats.js"></script>
+
+</body>
+</html>

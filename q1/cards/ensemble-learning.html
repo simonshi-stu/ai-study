@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">经典机器学习</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="ensemble-learning"></span>
   <a class="tag" href="../../search.html?q=%E9%9B%86%E6%88%90%E5%AD%A6%E4%B9%A0">集成学习</a><a class="tag" href="../../search.html?q=Bagging">Bagging</a><a class="tag" href="../../search.html?q=Boosting">Boosting</a><a class="tag" href="../../search.html?q=Stacking">Stacking</a><a class="tag" href="../../search.html?q=%E6%96%B9%E5%B7%AE">方差</a><a class="tag" href="../../search.html?q=%E5%81%8F%E5%B7%AE">偏差</a><a class="tag" href="../../search.html?q=%E5%A4%9A%E6%A0%B7%E6%80%A7">多样性</a>
 </div>
 <div class="card-layout">
@@ -192,7 +193,7 @@ Dropout 可看作训练时对指数多个子网络做隐式集成；推理时用
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P5336-q19"><a href="../papers/P5336.html#P5336-q19">P5336-q19</a>（2026-09-02，多选 12 分）</h3>
+<h3 id="P5336-q19" data-qkey="P5336-q19"><a href="../papers/P5336.html#P5336-q19">P5336-q19</a>（2026-09-02，多选 12 分）</h3>
 <blockquote>
 <p>打比赛做模型融合时，把不同种类的模型集成在一起往往能提分。关于集成学习以及它为什么能抑制过拟合，下列说法正确的有哪些？</p>
 </blockquote>
@@ -259,7 +260,7 @@ Dropout 可看作训练时对指数多个子网络做隐式集成；推理时用
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">网络结构</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="object-detection-loss"></span>
   <a class="tag" href="../../search.html?q=IoU">IoU</a><a class="tag" href="../../search.html?q=GIoU">GIoU</a><a class="tag" href="../../search.html?q=DIoU">DIoU</a><a class="tag" href="../../search.html?q=CIoU">CIoU</a><a class="tag" href="../../search.html?q=%E7%9B%AE%E6%A0%87%E6%A3%80%E6%B5%8B">目标检测</a><a class="tag" href="../../search.html?q=%E8%BE%B9%E7%95%8C%E6%A1%86%E5%9B%9E%E5%BD%92">边界框回归</a><a class="tag" href="../../search.html?q=NMS">NMS</a>
 </div>
 <div class="card-layout">
@@ -201,7 +202,7 @@
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P5410-q15"><a href="../papers/P5410.html#P5410-q15">P5410-q15</a>（2026-09-09，单选 6 分）</h3>
+<h3 id="P5410-q15" data-qkey="P5410-q15"><a href="../papers/P5410.html#P5410-q15">P5410-q15</a>（2026-09-09，单选 6 分）</h3>
 <blockquote>
 <p>目标检测（如 YOLO 系列）里常用 CIoU Loss 做定位损失。它相对 IoU 的主要增强是？</p>
 </blockquote>
@@ -268,7 +269,7 @@
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

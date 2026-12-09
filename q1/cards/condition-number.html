@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">数值计算</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="condition-number"></span>
   <a class="tag" href="../../search.html?q=%E6%9D%A1%E4%BB%B6%E6%95%B0">条件数</a><a class="tag" href="../../search.html?q=%E7%97%85%E6%80%81">病态</a><a class="tag" href="../../search.html?q=%E8%AF%AF%E5%B7%AE%E6%94%BE%E5%A4%A7">误差放大</a><a class="tag" href="../../search.html?q=%E6%AD%A3%E8%A7%84%E6%96%B9%E7%A8%8B">正规方程</a><a class="tag" href="../../search.html?q=%E9%A2%84%E6%9D%A1%E4%BB%B6">预条件</a><a class="tag" href="../../search.html?q=%E6%9C%80%E5%B0%8F%E4%BA%8C%E4%B9%98">最小二乘</a>
 </div>
 <div class="card-layout">
@@ -195,7 +196,7 @@
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P93-q12"><a href="../papers/P93.html#P93-q12">P93-q12</a>（2026-09-17，单选 4 分）</h3>
+<h3 id="P93-q12" data-qkey="P93-q12"><a href="../papers/P93.html#P93-q12">P93-q12</a>（2026-09-17，单选 4 分）</h3>
 <blockquote>
 <p>最小二乘闭式解里出现 (A⊤A)−1，若该求逆数值不稳定，最可能的后果是</p>
 <p>公式版：最小二乘闭式解里出现 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0991em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">⊤</span></span></span></span></span></span></span></span></span><span class="mord mathnormal">A</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span></span></span></span>，若该求逆数值不稳定，最可能的后果是</p>
@@ -263,7 +264,7 @@
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

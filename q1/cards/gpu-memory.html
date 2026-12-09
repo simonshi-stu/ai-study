@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">大模型与工程</span>
   <span class="count">考过 <b>8</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="gpu-memory"></span>
   <a class="tag" href="../../search.html?q=GPU">GPU</a><a class="tag" href="../../search.html?q=%E5%AF%84%E5%AD%98%E5%99%A8">寄存器</a><a class="tag" href="../../search.html?q=%E5%85%B1%E4%BA%AB%E5%86%85%E5%AD%98">共享内存</a><a class="tag" href="../../search.html?q=HBM">HBM</a><a class="tag" href="../../search.html?q=%E8%AE%BF%E5%AD%98">访存</a><a class="tag" href="../../search.html?q=%E5%8D%A0%E7%94%A8%E7%8E%87">占用率</a>
 </div>
 <div class="card-layout">
@@ -198,7 +199,7 @@ KV Cache 在 HBM，分页管理减少碎片、提高有效容量；attention ker
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P136-q07"><a href="../papers/P136.html#P136-q07">P136-q07</a>（2026-11-19，单选 6 分）</h3>
+<h3 id="P136-q07" data-qkey="P136-q07"><a href="../papers/P136.html#P136-q07">P136-q07</a>（2026-11-19，单选 6 分）</h3>
 <blockquote>
 <p>光线步进渲染的 CUDA 内核因寄存器压力过大发生寄存器溢出时，被溢出的变量会存放在哪种存储中？</p>
 </blockquote>
@@ -241,7 +242,7 @@ KV Cache 在 HBM，分页管理减少碎片、提高有效容量；attention ker
 <ul>
 <li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P7221-q16"><a href="../papers/P7221.html#P7221-q16">P7221-q16</a>（2026-11-06，多选 12 分）</h3>
+<h3 id="P7221-q16" data-qkey="P7221-q16"><a href="../papers/P7221.html#P7221-q16">P7221-q16</a>（2026-11-06，多选 12 分）</h3>
 <blockquote>
 <p>某 GPU 的峰值单精度算力为 30 TFLOP/s，全局内存带宽为 600 GB/s。某 kernel 的算术强度为 2 FLOP/byte。下列说法正确的是?</p>
 </blockquote>
@@ -284,7 +285,7 @@ KV Cache 在 HBM，分页管理减少碎片、提高有效容量；attention ker
 <ul>
 <li><strong>答案</strong>：BC（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P7221-q20"><a href="../papers/P7221.html#P7221-q20">P7221-q20</a>（2026-11-06，多选 12 分）</h3>
+<h3 id="P7221-q20" data-qkey="P7221-q20"><a href="../papers/P7221.html#P7221-q20">P7221-q20</a>（2026-11-06，多选 12 分）</h3>
 <blockquote>
 <p>关于 GPU 的存储层次，下列说法正确的是?</p>
 </blockquote>
@@ -327,7 +328,7 @@ KV Cache 在 HBM，分页管理减少碎片、提高有效容量；attention ker
 <ul>
 <li><strong>答案</strong>：BCD（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5938-q11"><a href="../papers/P5938.html#P5938-q11">P5938-q11</a>（2026-10-21，单选 6 分）</h3>
+<h3 id="P5938-q11" data-qkey="P5938-q11"><a href="../papers/P5938.html#P5938-q11">P5938-q11</a>（2026-10-21，单选 6 分）</h3>
 <blockquote>
 <p>GPU 上 HBM 与 Shared Memory（SRAM）的访存延迟相比，下列说法正确的是？</p>
 </blockquote>
@@ -370,7 +371,7 @@ KV Cache 在 HBM，分页管理减少碎片、提高有效容量；attention ker
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5466-q05"><a href="../papers/P5466.html#P5466-q05">P5466-q05</a>（2026-09-18，单选 6 分）</h3>
+<h3 id="P5466-q05" data-qkey="P5466-q05"><a href="../papers/P5466.html#P5466-q05">P5466-q05</a>（2026-09-18，单选 6 分）</h3>
 <blockquote>
 <p>CUDA Kernel 里关于线程块与共享内存，正确的是</p>
 </blockquote>
@@ -413,7 +414,7 @@ KV Cache 在 HBM，分页管理减少碎片、提高有效容量；attention ker
 <ul>
 <li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P110-q17"><a href="../papers/P110.html#P110-q17">P110-q17</a>（2026-10-20，多选 12 分）</h3>
+<h3 id="P110-q17" data-qkey="P110-q17"><a href="../papers/P110.html#P110-q17">P110-q17</a>（2026-10-20，多选 12 分）</h3>
 <blockquote>
 <p>下面哪些改动会改变 GPU 上 kernel 的占用率？</p>
 </blockquote>
@@ -456,7 +457,7 @@ KV Cache 在 HBM，分页管理减少碎片、提高有效容量；attention ker
 <ul>
 <li><strong>答案</strong>：ACD（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5410-q13"><a href="../papers/P5410.html#P5410-q13">P5410-q13</a>（2026-09-09，单选 6 分）</h3>
+<h3 id="P5410-q13" data-qkey="P5410-q13"><a href="../papers/P5410.html#P5410-q13">P5410-q13</a>（2026-09-09，单选 6 分）</h3>
 <blockquote>
 <p>优化 Attention Kernel 时，若 NPU/GPU 读 KV Cache 的地址不连续，通常会带来什么后果？</p>
 </blockquote>
@@ -499,7 +500,7 @@ KV Cache 在 HBM，分页管理减少碎片、提高有效容量；attention ker
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5393-q09"><a href="../papers/P5393.html#P5393-q09">P5393-q09</a>（2026-09-08，单选 6 分）</h3>
+<h3 id="P5393-q09" data-qkey="P5393-q09"><a href="../papers/P5393.html#P5393-q09">P5393-q09</a>（2026-09-08，单选 6 分）</h3>
 <blockquote>
 <p>体渲染 CUDA 内核因寄存器压力过大导致寄存器溢出时，溢出的数据会被存储到哪种内存中？</p>
 </blockquote>
@@ -566,7 +567,7 @@ KV Cache 在 HBM，分页管理减少碎片、提高有效容量；attention ker
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

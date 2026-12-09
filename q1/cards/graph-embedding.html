@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">经典机器学习</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="graph-embedding"></span>
   <a class="tag" href="../../search.html?q=%E5%9B%BE%E5%B5%8C%E5%85%A5">图嵌入</a><a class="tag" href="../../search.html?q=Node2Vec">Node2Vec</a><a class="tag" href="../../search.html?q=%E9%9A%8F%E6%9C%BA%E6%B8%B8%E8%B5%B0">随机游走</a><a class="tag" href="../../search.html?q=Skip-gram">Skip-gram</a><a class="tag" href="../../search.html?q=%E7%BB%93%E6%9E%84%E4%BF%9D%E7%95%99">结构保留</a>
 </div>
 <div class="card-layout">
@@ -193,7 +194,7 @@ Skip-gram 的分母要对所有节点求和，代价高；负采样用少量负�
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P6083-q14"><a href="../papers/P6083.html#P6083-q14">P6083-q14</a>（2026-10-23，单选 6 分）</h3>
+<h3 id="P6083-q14" data-qkey="P6083-q14"><a href="../papers/P6083.html#P6083-q14">P6083-q14</a>（2026-10-23，单选 6 分）</h3>
 <blockquote>
 <p>Node2Vec 这类图嵌入方法，核心目标是什么？</p>
 </blockquote>
@@ -260,6 +261,7 @@ Skip-gram 的分母要对所有节点求和，代价高；负采样用少量负�
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
+<script src="../../assets/study.js"></script>
 <script src="../../assets/mermaid.min.js"></script>
 <script src="../../assets/mermaid-init.js"></script>
 

@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">模型评估</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="r-squared"></span>
   <a class="tag" href="../../search.html?q=R%C2%B2">R²</a><a class="tag" href="../../search.html?q=%E5%86%B3%E5%AE%9A%E7%B3%BB%E6%95%B0">决定系数</a><a class="tag" href="../../search.html?q=SSE">SSE</a><a class="tag" href="../../search.html?q=SSR">SSR</a><a class="tag" href="../../search.html?q=SST">SST</a><a class="tag" href="../../search.html?q=%E8%B0%83%E6%95%B4R%C2%B2">调整R²</a><a class="tag" href="../../search.html?q=%E5%9B%9E%E5%BD%92%E8%AF%84%E4%BC%B0">回归评估</a>
 </div>
 <div class="card-layout">
@@ -198,7 +199,7 @@ OLS 最小化 SSE，增加一个特征后最优解至少能保持原 SSE，所�
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P5407-q14"><a href="../papers/P5407.html#P5407-q14">P5407-q14</a>（2026-09-10，单选 4 分）</h3>
+<h3 id="P5407-q14" data-qkey="P5407-q14"><a href="../papers/P5407.html#P5407-q14">P5407-q14</a>（2026-09-10，单选 4 分）</h3>
 <blockquote>
 <p>在 40 个样本上做线性回归，残差平方和 SSE=15，总平方和 SST=60，则 R2 为多少？</p>
 <p>公式版：在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">40</span></span></span></span> 个样本上做线性回归，残差平方和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">15</span></span></span></span>，总平方和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">60</span></span></span></span>，则 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span> 为多少？</p>
@@ -266,7 +267,7 @@ OLS 最小化 SSE，增加一个特征后最优解至少能保持原 SSE，所�
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

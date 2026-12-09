@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">经典机器学习</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="decision-tree"></span>
   <a class="tag" href="../../search.html?q=%E5%86%B3%E7%AD%96%E6%A0%91">决策树</a><a class="tag" href="../../search.html?q=%E4%BF%A1%E6%81%AF%E5%A2%9E%E7%9B%8A">信息增益</a><a class="tag" href="../../search.html?q=%E5%9F%BA%E5%B0%BC%E6%8C%87%E6%95%B0">基尼指数</a><a class="tag" href="../../search.html?q=%E5%89%AA%E6%9E%9D">剪枝</a><a class="tag" href="../../search.html?q=%E8%BF%87%E6%8B%9F%E5%90%88">过拟合</a>
 </div>
 <div class="card-layout">
@@ -198,7 +199,7 @@ RF 是 bagging：并行训练多棵深树，平均降方差；GBDT 是 boosting�
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P136-q14"><a href="../papers/P136.html#P136-q14">P136-q14</a>（2026-11-19，单选 6 分）</h3>
+<h3 id="P136-q14" data-qkey="P136-q14"><a href="../papers/P136.html#P136-q14">P136-q14</a>（2026-11-19，单选 6 分）</h3>
 <blockquote>
 <p>运营商用决策树预测用户是否续约，特征为月消费≥80 元、在网时长≥24 个月。根节点：在网时长≥24 个月？否→叶节点(50样本：30续约、20流失)。是→月消费节点：月消费≥80 元？是→挽留；否→叶节点(90样本：54续约、36流失)。规则：叶节点流失概率≤40%则挽留，否则放弃。在网时长≥24 个月且月消费&lt;80 元的用户，模型预测是？</p>
 <p>公式版：运营商用决策树预测用户是否续约，特征为月消费<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7719em;vertical-align:-0.136em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">80</span></span></span></span> 元、在网时长<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7719em;vertical-align:-0.136em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">24</span></span></span></span> 个月。根节点：在网时长≥24 个月？否→叶节点(50样本：30续约、20流失)。是→月消费节点：月消费≥80 元？是→挽留；否→叶节点(90样本：54续约、36流失)。规则：叶节点流失概率<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7719em;vertical-align:-0.136em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8056em;vertical-align:-0.0556em;"></span><span class="mord">40%</span></span></span></span>则挽留，否则放弃。在网时长≥24 个月且月消费<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5782em;vertical-align:-0.0391em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">80</span></span></span></span> 元的用户，模型预测是？</p>
@@ -266,7 +267,7 @@ RF 是 bagging：并行训练多棵深树，平均降方差；GBDT 是 boosting�
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

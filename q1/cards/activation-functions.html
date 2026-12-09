@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">深度学习基础</span>
   <span class="count">考过 <b>25</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="activation-functions"></span>
   <a class="tag" href="../../search.html?q=Sigmoid">Sigmoid</a><a class="tag" href="../../search.html?q=Tanh">Tanh</a><a class="tag" href="../../search.html?q=ReLU">ReLU</a><a class="tag" href="../../search.html?q=GELU">GELU</a><a class="tag" href="../../search.html?q=SiLU">SiLU</a><a class="tag" href="../../search.html?q=%E6%A2%AF%E5%BA%A6%E6%B6%88%E5%A4%B1">梯度消失</a><a class="tag" href="../../search.html?q=%E8%BE%93%E5%87%BA%E5%B1%82">输出层</a>
 </div>
 <div class="card-layout">
@@ -260,7 +261,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <li><strong>概念与辨析</strong>：P129-q03、P124-q11、P5945-q02、P5945-q12、P5945-q14、P116-q03、P116-q12、P108-q07、P96-q08、P5345-q02、P5407-q12</li>
 <li><strong>计算与推导</strong>：P0278-q05、P0278-q18、P0193-q19、P0155-q10、P0155-q11、P136-q05、P7221-q08、P119-q06、P5938-q01、P5915-q18、P99-q15、P93-q04、P52-q04、P5393-q04</li>
 </ul>
-<h3 id="P0278-q05"><a href="../papers/P0278.html#P0278-q05">P0278-q05</a>（2026-12-04，单选 6 分）</h3>
+<h3 id="P0278-q05" data-qkey="P0278-q05"><a href="../papers/P0278.html#P0278-q05">P0278-q05</a>（2026-12-04，单选 6 分）</h3>
 <blockquote>
 <p>关于激活函数的选择，以下说法正确的是</p>
 </blockquote>
@@ -303,7 +304,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P0278-q18"><a href="../papers/P0278.html#P0278-q18">P0278-q18</a>（2026-12-04，多选 12 分）</h3>
+<h3 id="P0278-q18" data-qkey="P0278-q18"><a href="../papers/P0278.html#P0278-q18">P0278-q18</a>（2026-12-04，多选 12 分）</h3>
 <blockquote>
 <p>下列关于 Sigmoid 函数特性的描述，正确的有：</p>
 </blockquote>
@@ -346,7 +347,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：ABC（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P0193-q19"><a href="../papers/P0193.html#P0193-q19">P0193-q19</a>（2026-11-25，多选 12 分）</h3>
+<h3 id="P0193-q19" data-qkey="P0193-q19"><a href="../papers/P0193.html#P0193-q19">P0193-q19</a>（2026-11-25，多选 12 分）</h3>
 <blockquote>
 <p>在构建神经网络模型并选择激活函数时，需要综合考量的因素包括：</p>
 </blockquote>
@@ -389,7 +390,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：ABCD（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P0155-q10"><a href="../papers/P0155.html#P0155-q10">P0155-q10</a>（2026-11-20，单选 6 分）</h3>
+<h3 id="P0155-q10" data-qkey="P0155-q10"><a href="../papers/P0155.html#P0155-q10">P0155-q10</a>（2026-11-20，单选 6 分）</h3>
 <blockquote>
 <p>设 f(x)=1+e−2x1​，计算 f(0) 与 f′(0) 的值。</p>
 <p>公式版：设 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.2484em;vertical-align:-0.4033em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mbin mtight">+</span><span class="mord mtight"><span class="mord mathnormal mtight">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7463em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="katex-sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">2</span><span class="mord mathnormal mtight">x</span></span></span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4033em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span>，计算 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord">0</span><span class="mclose">)</span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0019em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">0</span><span class="mclose">)</span></span></span></span> 的值。</p>
@@ -433,7 +434,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P0155-q11"><a href="../papers/P0155.html#P0155-q11">P0155-q11</a>（2026-11-20，单选 6 分）</h3>
+<h3 id="P0155-q11" data-qkey="P0155-q11"><a href="../papers/P0155.html#P0155-q11">P0155-q11</a>（2026-11-20，单选 6 分）</h3>
 <blockquote>
 <p>用 CNN 做 10 类遥感图像分类：隐藏层要求训练稳定、收敛快，输出层要给出各类别的概率。激活函数怎么配最合理？</p>
 <p>公式版：用 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord"><span class="mord mathrm">CNN</span></span></span></span></span> 做 10 类遥感图像分类：隐藏层要求训练稳定、收敛快，输出层要给出各类别的概率。激活函数怎么配最合理？</p>
@@ -477,7 +478,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P136-q05"><a href="../papers/P136.html#P136-q05">P136-q05</a>（2026-11-19，单选 6 分）</h3>
+<h3 id="P136-q05" data-qkey="P136-q05"><a href="../papers/P136.html#P136-q05">P136-q05</a>（2026-11-19，单选 6 分）</h3>
 <blockquote>
 <p>一个单层全连接网络，输入 z 服从标准正态分布，暂不考虑偏置项。若把激活函数从 ReLU 换成 GELU，第一轮反向传播时该层参数梯度的 L2 范数一般会</p>
 <p>公式版：一个单层全连接网络，输入 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span></span></span></span> 服从标准正态分布，暂不考虑偏置项。若把激活函数从 ReLU 换成 GELU，第一轮反向传播时该层参数梯度的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 范数一般会</p>
@@ -531,7 +532,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P129-q03"><a href="../papers/P129.html#P129-q03">P129-q03</a>（2026-11-10，单选 6 分）</h3>
+<h3 id="P129-q03" data-qkey="P129-q03"><a href="../papers/P129.html#P129-q03">P129-q03</a>（2026-11-10，单选 6 分）</h3>
 <blockquote>
 <p>某推荐排序网络采用 SiLU 激活 h(z)=z⋅σ(βz)。当 β→+∞ 时，h(z) 的极限形态是</p>
 <p>公式版：某推荐排序网络采用 SiLU 激活 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">h</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4445em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mclose">)</span></span></span></span>。当 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord">+</span><span class="mord">∞</span></span></span></span> 时，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">h</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mclose">)</span></span></span></span> 的极限形态是</p>
@@ -575,7 +576,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P7221-q08"><a href="../papers/P7221.html#P7221-q08">P7221-q08</a>（2026-11-06，单选 6 分）</h3>
+<h3 id="P7221-q08" data-qkey="P7221-q08"><a href="../papers/P7221.html#P7221-q08">P7221-q08</a>（2026-11-06，单选 6 分）</h3>
 <blockquote>
 <p>Sigmoid 函数 σ(x)=1+e−x1​ 的导数 σ′(x) 最大能取到多少?</p>
 <p>公式版：Sigmoid 函数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.2484em;vertical-align:-0.4033em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mbin mtight">+</span><span class="mord mtight"><span class="mord mathnormal mtight">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7027em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="katex-sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mathnormal mtight">x</span></span></span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4033em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span> 的导数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0019em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span> 最大能取到多少？</p>
@@ -619,7 +620,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P124-q11"><a href="../papers/P124.html#P124-q11">P124-q11</a>（2026-11-03，单选 6 分）</h3>
+<h3 id="P124-q11" data-qkey="P124-q11"><a href="../papers/P124.html#P124-q11">P124-q11</a>（2026-11-03，单选 6 分）</h3>
 <blockquote>
 <p>向量 b=[2.1,−1.5,0.7] 经过 ReLU 之后是？</p>
 <p>公式版：向量 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal">b</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">2.1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">−</span><span class="mord">1.5</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.7</span><span class="mclose">]</span></span></span></span> 经过 ReLU 之后是？</p>
@@ -663,7 +664,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5945-q02"><a href="../papers/P5945.html#P5945-q02">P5945-q02</a>（2026-10-28，单选 6 分）</h3>
+<h3 id="P5945-q02" data-qkey="P5945-q02"><a href="../papers/P5945.html#P5945-q02">P5945-q02</a>（2026-10-28，单选 6 分）</h3>
 <blockquote>
 <p>下列激活函数中，值域为开区间 (0,1) 的是哪一个？</p>
 <p>公式版：下列激活函数中，值域为开区间 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mclose">)</span></span></span></span> 的是哪一个？</p>
@@ -707,7 +708,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5945-q12"><a href="../papers/P5945.html#P5945-q12">P5945-q12</a>（2026-10-28，单选 6 分）</h3>
+<h3 id="P5945-q12" data-qkey="P5945-q12"><a href="../papers/P5945.html#P5945-q12">P5945-q12</a>（2026-10-28，单选 6 分）</h3>
 <blockquote>
 <p>下列哪个激活函数的输出范围不是 0 到 1？</p>
 <p>公式版：下列哪个激活函数的输出范围不是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>？</p>
@@ -751,7 +752,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5945-q14"><a href="../papers/P5945.html#P5945-q14">P5945-q14</a>（2026-10-28，单选 6 分）</h3>
+<h3 id="P5945-q14" data-qkey="P5945-q14"><a href="../papers/P5945.html#P5945-q14">P5945-q14</a>（2026-10-28，单选 6 分）</h3>
 <blockquote>
 <p>下列哪个激活函数的输出范围是 [0,+∞)？</p>
 <p>公式版：下列哪个激活函数的输出范围是 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">+</span><span class="mord">∞</span><span class="mclose">)</span></span></span></span>？</p>
@@ -795,7 +796,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P119-q06"><a href="../papers/P119.html#P119-q06">P119-q06</a>（2026-10-27，单选 6 分）</h3>
+<h3 id="P119-q06" data-qkey="P119-q06"><a href="../papers/P119.html#P119-q06">P119-q06</a>（2026-10-27，单选 6 分）</h3>
 <blockquote>
 <p>深层网络隐藏层中，常用于缓解梯度消失的激活函数是？</p>
 </blockquote>
@@ -838,7 +839,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P116-q03"><a href="../papers/P116.html#P116-q03">P116-q03</a>（2026-10-22，单选 6 分）</h3>
+<h3 id="P116-q03" data-qkey="P116-q03"><a href="../papers/P116.html#P116-q03">P116-q03</a>（2026-10-22，单选 6 分）</h3>
 <blockquote>
 <p>用多层感知机回归次日最高气温（连续实值），输出层更宜选用？</p>
 </blockquote>
@@ -881,7 +882,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P116-q12"><a href="../papers/P116.html#P116-q12">P116-q12</a>（2026-10-22，单选 6 分）</h3>
+<h3 id="P116-q12" data-qkey="P116-q12"><a href="../papers/P116.html#P116-q12">P116-q12</a>（2026-10-22，单选 6 分）</h3>
 <blockquote>
 <p>向量 u=[1.2,−0.5,3.1] 逐元过 ReLU 后得到哪一个？</p>
 <p>公式版：向量 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">1.2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">−</span><span class="mord">0.5</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">3.1</span><span class="mclose">]</span></span></span></span> 逐元过 ReLU 后得到哪一个？</p>
@@ -925,7 +926,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5938-q01"><a href="../papers/P5938.html#P5938-q01">P5938-q01</a>（2026-10-21，单选 6 分）</h3>
+<h3 id="P5938-q01" data-qkey="P5938-q01"><a href="../papers/P5938.html#P5938-q01">P5938-q01</a>（2026-10-21，单选 6 分）</h3>
 <blockquote>
 <p>只有一个输出神经元的二分类模型，要把它的输出解释成“属于正类的概率”，最后一层应接哪个激活函数？</p>
 </blockquote>
@@ -968,7 +969,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5915-q18"><a href="../papers/P5915.html#P5915-q18">P5915-q18</a>（2026-10-14，多选 12 分）</h3>
+<h3 id="P5915-q18" data-qkey="P5915-q18"><a href="../papers/P5915.html#P5915-q18">P5915-q18</a>（2026-10-14，多选 12 分）</h3>
 <blockquote>
 <p>选用激活函数时，哪些做法说得通？</p>
 </blockquote>
@@ -1011,7 +1012,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：ABCD（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P108-q07"><a href="../papers/P108.html#P108-q07">P108-q07</a>（2026-10-13，单选 6 分）</h3>
+<h3 id="P108-q07" data-qkey="P108-q07"><a href="../papers/P108.html#P108-q07">P108-q07</a>（2026-10-13，单选 6 分）</h3>
 <blockquote>
 <p>f(x)=max(0,x) 在 x&gt;0 处的导数是</p>
 <p>公式版：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">max</span><span class="mopen">(</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span> 在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5782em;vertical-align:-0.0391em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 处的导数是</p>
@@ -1055,7 +1056,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P99-q15"><a href="../papers/P99.html#P99-q15">P99-q15</a>（2026-10-09，单选 6 分）</h3>
+<h3 id="P99-q15" data-qkey="P99-q15"><a href="../papers/P99.html#P99-q15">P99-q15</a>（2026-10-09，单选 6 分）</h3>
 <blockquote>
 <p>单层全连接，输入服从标准正态，不计偏置。激活从 ReLU 换成 GELU 后，第一轮反向传播梯度的 L2 范数一般会</p>
 <p>公式版：单层全连接，输入服从标准正态，不计偏置。激活从 ReLU 换成 GELU 后，第一轮反向传播梯度的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 范数一般会</p>
@@ -1099,7 +1100,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P96-q08"><a href="../papers/P96.html#P96-q08">P96-q08</a>（2026-09-22，单选 6 分）</h3>
+<h3 id="P96-q08" data-qkey="P96-q08"><a href="../papers/P96.html#P96-q08">P96-q08</a>（2026-09-22，单选 6 分）</h3>
 <blockquote>
 <p>激活 g(x)=x⋅σ(αx)。当 α→∞ 时，g 逼近</p>
 <p>公式版：激活 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4445em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span>。当 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord">∞</span></span></span></span> 时，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span></span></span></span> 逼近</p>
@@ -1143,7 +1144,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5345-q02"><a href="../papers/P5345.html#P5345-q02">P5345-q02</a>（2026-09-04，单选 6 分）</h3>
+<h3 id="P5345-q02" data-qkey="P5345-q02"><a href="../papers/P5345.html#P5345-q02">P5345-q02</a>（2026-09-04，单选 6 分）</h3>
 <blockquote>
 <p>某全连接隐藏层神经元收到的输入为 z=−5，激活函数取 ReLU。该神经元的输出 f(z) 及其对输入的导数 f′(z) 依次为（ ）</p>
 <p>公式版：某全连接隐藏层神经元收到的输入为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord">5</span></span></span></span>，激活函数取 ReLU。该神经元的输出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mclose">)</span></span></span></span> 及其对输入的导数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0019em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mclose">)</span></span></span></span> 依次为</p>
@@ -1187,7 +1188,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P93-q04"><a href="../papers/P93.html#P93-q04">P93-q04</a>（2026-09-17，单选 4 分）</h3>
+<h3 id="P93-q04" data-qkey="P93-q04"><a href="../papers/P93.html#P93-q04">P93-q04</a>（2026-09-17，单选 4 分）</h3>
 <blockquote>
 <p>Swish 激活 f(x)=x⋅σ(γx)。当 γ→∞ 时，f(x) 逼近哪个函数？</p>
 <p>公式版：Swish 激活 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4445em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0556em;">γ</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span>。当 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0556em;">γ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord">∞</span></span></span></span> 时，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span> 逼近哪个函数？</p>
@@ -1231,7 +1232,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P52-q04"><a href="../papers/P52.html#P52-q04">P52-q04</a>（2026-09-15，单选 4 分）<span class="flag flag-dispute">有争议</span><span class="flag flag-medium">中等把握</span></h3>
+<h3 id="P52-q04" data-qkey="P52-q04"><a href="../papers/P52.html#P52-q04">P52-q04</a>（2026-09-15，单选 4 分）<span class="flag flag-dispute">有争议</span><span class="flag flag-medium">中等把握</span></h3>
 <blockquote>
 <p>单层全连接层，输入 z 服从标准正态分布，暂不考虑偏置。把激活函数由 ReLU 换成 GELU 后，第一轮反向传播里梯度的 L2 范数一般会</p>
 <p>公式版：单层全连接层，输入 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span></span></span></span> 服从标准正态分布，暂不考虑偏置。把激活函数由 ReLU 换成 GELU 后，第一轮反向传播里梯度的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 范数一般会</p>
@@ -1275,7 +1276,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5407-q12"><a href="../papers/P5407.html#P5407-q12">P5407-q12</a>（2026-09-10，单选 4 分）</h3>
+<h3 id="P5407-q12" data-qkey="P5407-q12"><a href="../papers/P5407.html#P5407-q12">P5407-q12</a>（2026-09-10，单选 4 分）</h3>
 <blockquote>
 <p>输入向量为 a=[1.3,−0.8,0.4]，经 ReLU 后的输出是：</p>
 <p>公式版：输入向量为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">1.3</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">−</span><span class="mord">0.8</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.4</span><span class="mclose">]</span></span></span></span>，经 ReLU 后的输出是：</p>
@@ -1319,7 +1320,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5393-q04"><a href="../papers/P5393.html#P5393-q04">P5393-q04</a>（2026-09-08，单选 6 分）</h3>
+<h3 id="P5393-q04" data-qkey="P5393-q04"><a href="../papers/P5393.html#P5393-q04">P5393-q04</a>（2026-09-08，单选 6 分）</h3>
 <blockquote>
 <p>振动传感器时序网络采用 Swish 激活 h(z)=z⋅σ(γz)。当 γ→∞ 时，h(z) 逼近以下哪个函数</p>
 <p>公式版：振动传感器时序网络采用 Swish 激活 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">h</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4445em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0556em;">γ</span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mclose">)</span></span></span></span>。当 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0556em;">γ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord">∞</span></span></span></span> 时，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">h</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mclose">)</span></span></span></span> 逼近以下哪个函数</p>
@@ -1387,7 +1388,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

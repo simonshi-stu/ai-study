@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">网络结构</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="residual-connections"></span>
   <a class="tag" href="../../search.html?q=%E6%AE%8B%E5%B7%AE%E8%BF%9E%E6%8E%A5">残差连接</a><a class="tag" href="../../search.html?q=ResNet">ResNet</a><a class="tag" href="../../search.html?q=%E9%80%80%E5%8C%96%E9%97%AE%E9%A2%98">退化问题</a><a class="tag" href="../../search.html?q=%E6%81%92%E7%AD%89%E6%98%A0%E5%B0%84">恒等映射</a><a class="tag" href="../../search.html?q=%E6%A2%AF%E5%BA%A6%E9%AB%98%E9%80%9F%E8%B7%AF">梯度高速路</a>
 </div>
 <div class="card-layout">
@@ -190,7 +191,7 @@ Post-activation（原始 ResNet）：Conv→BN→ReLU→Conv→BN→Add→ReLU�
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P7221-q10"><a href="../papers/P7221.html#P7221-q10">P7221-q10</a>（2026-11-06，单选 6 分）</h3>
+<h3 id="P7221-q10" data-qkey="P7221-q10"><a href="../papers/P7221.html#P7221-q10">P7221-q10</a>（2026-11-06，单选 6 分）</h3>
 <blockquote>
 <p>残差块写成 y=F(x)+x，这种结构能缓解深层网络的退化。其核心逻辑是?</p>
 <p>公式版：残差块写成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span>，这种结构能缓解深层网络的退化。其核心逻辑是？</p>
@@ -258,7 +259,7 @@ Post-activation（原始 ResNet）：Conv→BN→ReLU→Conv→BN→Add→ReLU�
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

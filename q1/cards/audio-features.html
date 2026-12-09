@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">网络结构</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="audio-features"></span>
   <a class="tag" href="../../search.html?q=%E9%9F%B3%E9%A2%91">音频</a><a class="tag" href="../../search.html?q=STFT">STFT</a><a class="tag" href="../../search.html?q=Mel%E9%A2%91%E8%B0%B1">Mel频谱</a><a class="tag" href="../../search.html?q=MFCC">MFCC</a><a class="tag" href="../../search.html?q=%E5%A4%9A%E6%A8%A1%E6%80%81">多模态</a>
 </div>
 <div class="card-layout">
@@ -194,7 +195,7 @@ Whisper 用 80/128 通道的 log-Mel 频谱图，帧长 25ms、帧移 10ms，再
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P5457-q14"><a href="../papers/P5457.html#P5457-q14">P5457-q14</a>（2026-09-16，单选 6 分）</h3>
+<h3 id="P5457-q14" data-qkey="P5457-q14"><a href="../papers/P5457.html#P5457-q14">P5457-q14</a>（2026-09-16，单选 6 分）</h3>
 <blockquote>
 <p>把一段连续音频波形送进多模态模型前，最常用的二维特征表示是？</p>
 </blockquote>
@@ -261,7 +262,7 @@ Whisper 用 80/128 通道的 log-Mel 频谱图，帧长 25ms、帧移 10ms，再
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">优化方法</span>
   <span class="count">考过 <b>13</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="optimizers"></span>
   <a class="tag" href="../../search.html?q=SGD">SGD</a><a class="tag" href="../../search.html?q=Momentum">Momentum</a><a class="tag" href="../../search.html?q=Adam">Adam</a><a class="tag" href="../../search.html?q=AdamW">AdamW</a><a class="tag" href="../../search.html?q=%E5%81%8F%E5%B7%AE%E6%A0%A1%E6%AD%A3">偏差校正</a><a class="tag" href="../../search.html?q=%E6%9D%83%E9%87%8D%E8%A1%B0%E5%87%8F">权重衰减</a>
 </div>
 <div class="card-layout">
@@ -296,7 +297,7 @@ Adam 初期二阶矩估计不稳定，warmup 让学习率从小升到目标，�
 <li><strong>概念与辨析</strong>：P5336-q20</li>
 <li><strong>计算与推导</strong>：P0193-q12、P136-q17、P129-q17、P124-q16、P119-q14、P108-q03、P108-q18、P99-q19、P5457-q01、P5457-q08、P93-q17、P5262-q15</li>
 </ul>
-<h3 id="P0193-q12"><a href="../papers/P0193.html#P0193-q12">P0193-q12</a>（2026-11-25，单选 6 分）</h3>
+<h3 id="P0193-q12" data-qkey="P0193-q12"><a href="../papers/P0193.html#P0193-q12">P0193-q12</a>（2026-11-25，单选 6 分）</h3>
 <blockquote>
 <p>使用 AdamW 优化器训练大语言模型时，通常会对部分参数关闭权重衰减（weight_decay = 0.0）。以下参数组中最常被排除在 weight decay 之外的是：</p>
 <p>公式版：使用 AdamW 优化器训练大语言模型时，通常会对部分参数关闭权重衰减（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0044em;vertical-align:-0.31em;"></span><span class="mord"><span class="mord mathrm" style="margin-right:0.0139em;">weight_decay</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.0</span></span></span></span>）。以下参数组中最常被排除在 weight decay 之外的是：</p>
@@ -340,7 +341,7 @@ Adam 初期二阶矩估计不稳定，warmup 让学习率从小升到目标，�
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P136-q17"><a href="../papers/P136.html#P136-q17">P136-q17</a>（2026-11-19，多选 12 分）</h3>
+<h3 id="P136-q17" data-qkey="P136-q17"><a href="../papers/P136.html#P136-q17">P136-q17</a>（2026-11-19，多选 12 分）</h3>
 <blockquote>
 <p>训练大模型时经常要选优化器。下面关于优化器选择与训练现象的判断，哪些是合理的？</p>
 </blockquote>
@@ -383,7 +384,7 @@ Adam 初期二阶矩估计不稳定，warmup 让学习率从小升到目标，�
 <ul>
 <li><strong>答案</strong>：AB（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P129-q17"><a href="../papers/P129.html#P129-q17">P129-q17</a>（2026-11-10，多选 12 分）</h3>
+<h3 id="P129-q17" data-qkey="P129-q17"><a href="../papers/P129.html#P129-q17">P129-q17</a>（2026-11-10，多选 12 分）</h3>
 <blockquote>
 <p>关于常见优化器及其特性，下列说法正确的有哪些？</p>
 </blockquote>
@@ -432,7 +433,7 @@ Adam 初期二阶矩估计不稳定，warmup 让学习率从小升到目标，�
 <ul>
 <li><strong>答案</strong>：BDE（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P124-q16"><a href="../papers/P124.html#P124-q16">P124-q16</a>（2026-11-03，多选 12 分）</h3>
+<h3 id="P124-q16" data-qkey="P124-q16"><a href="../papers/P124.html#P124-q16">P124-q16</a>（2026-11-03，多选 12 分）</h3>
 <blockquote>
 <p>给大模型选优化器要同时看收敛速度、最终效果和显存占用。下列关于自适应优化器的说法，哪些成立？</p>
 </blockquote>
@@ -475,7 +476,7 @@ Adam 初期二阶矩估计不稳定，warmup 让学习率从小升到目标，�
 <ul>
 <li><strong>答案</strong>：ABCD（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P119-q14"><a href="../papers/P119.html#P119-q14">P119-q14</a>（2026-10-27，单选 6 分）</h3>
+<h3 id="P119-q14" data-qkey="P119-q14"><a href="../papers/P119.html#P119-q14">P119-q14</a>（2026-10-27，单选 6 分）</h3>
 <blockquote>
 <p>关于 Adam 优化器，下列说法不正确的是</p>
 </blockquote>
@@ -518,7 +519,7 @@ Adam 初期二阶矩估计不稳定，warmup 让学习率从小升到目标，�
 <ul>
 <li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P108-q03"><a href="../papers/P108.html#P108-q03">P108-q03</a>（2026-10-13，单选 6 分）</h3>
+<h3 id="P108-q03" data-qkey="P108-q03"><a href="../papers/P108.html#P108-q03">P108-q03</a>（2026-10-13，单选 6 分）</h3>
 <blockquote>
 <p>批量梯度下降更新参数时，参数的移动方向是</p>
 </blockquote>
@@ -561,7 +562,7 @@ Adam 初期二阶矩估计不稳定，warmup 让学习率从小升到目标，�
 <ul>
 <li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P108-q18"><a href="../papers/P108.html#P108-q18">P108-q18</a>（2026-10-13，多选 12 分）</h3>
+<h3 id="P108-q18" data-qkey="P108-q18"><a href="../papers/P108.html#P108-q18">P108-q18</a>（2026-10-13，多选 12 分）</h3>
 <blockquote>
 <p>关于梯度下降，正确的有</p>
 </blockquote>
@@ -604,7 +605,7 @@ Adam 初期二阶矩估计不稳定，warmup 让学习率从小升到目标，�
 <ul>
 <li><strong>答案</strong>：ABD（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P99-q19"><a href="../papers/P99.html#P99-q19">P99-q19</a>（2026-10-09，多选 12 分）</h3>
+<h3 id="P99-q19" data-qkey="P99-q19"><a href="../papers/P99.html#P99-q19">P99-q19</a>（2026-10-09，多选 12 分）</h3>
 <blockquote>
 <p>下面关于优化器的判断，哪些成立？</p>
 </blockquote>
@@ -653,7 +654,7 @@ Adam 初期二阶矩估计不稳定，warmup 让学习率从小升到目标，�
 <ul>
 <li><strong>答案</strong>：BDE（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5457-q01"><a href="../papers/P5457.html#P5457-q01">P5457-q01</a>（2026-09-16，单选 6 分）</h3>
+<h3 id="P5457-q01" data-qkey="P5457-q01"><a href="../papers/P5457.html#P5457-q01">P5457-q01</a>（2026-09-16，单选 6 分）</h3>
 <blockquote>
 <p>Adam 优化器下列哪项说法不正确？</p>
 </blockquote>
@@ -696,7 +697,7 @@ Adam 初期二阶矩估计不稳定，warmup 让学习率从小升到目标，�
 <ul>
 <li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5457-q08"><a href="../papers/P5457.html#P5457-q08">P5457-q08</a>（2026-09-16，单选 6 分）</h3>
+<h3 id="P5457-q08" data-qkey="P5457-q08"><a href="../papers/P5457.html#P5457-q08">P5457-q08</a>（2026-09-16，单选 6 分）</h3>
 <blockquote>
 <p>Adam 中 β1​=0.8，上一时刻一阶矩 mt−1​=0.5，当前梯度 gt​=1.5。未做偏置校正的 mt​ 是多少？</p>
 <p>公式版：Adam 中 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0528em;">β</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0528em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.8</span></span></span></span>，上一时刻一阶矩 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6389em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathnormal">m</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.5</span></span></span></span>，当前梯度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1.5</span></span></span></span>。未做偏置校正的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">m</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 是多少？</p>
@@ -740,7 +741,7 @@ Adam 初期二阶矩估计不稳定，warmup 让学习率从小升到目标，�
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P93-q17"><a href="../papers/P93.html#P93-q17">P93-q17</a>（2026-09-17，多选 8 分）</h3>
+<h3 id="P93-q17" data-qkey="P93-q17"><a href="../papers/P93.html#P93-q17">P93-q17</a>（2026-09-17，多选 8 分）</h3>
 <blockquote>
 <p>关于常见一阶优化器，下列说法正确的有</p>
 </blockquote>
@@ -789,7 +790,7 @@ Adam 初期二阶矩估计不稳定，warmup 让学习率从小升到目标，�
 <ul>
 <li><strong>答案</strong>：ACE（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5336-q20"><a href="../papers/P5336.html#P5336-q20">P5336-q20</a>（2026-09-02，多选 12 分）</h3>
+<h3 id="P5336-q20" data-qkey="P5336-q20"><a href="../papers/P5336.html#P5336-q20">P5336-q20</a>（2026-09-02，多选 12 分）</h3>
 <blockquote>
 <p>下面关于 SGD、Adam 等优化器特性的说法，正确的有哪些？</p>
 </blockquote>
@@ -832,7 +833,7 @@ Adam 初期二阶矩估计不稳定，warmup 让学习率从小升到目标，�
 <ul>
 <li><strong>答案</strong>：AC（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5262-q15"><a href="../papers/P5262.html#P5262-q15">P5262-q15</a>（2026-08-19，单选 6 分）</h3>
+<h3 id="P5262-q15" data-qkey="P5262-q15"><a href="../papers/P5262.html#P5262-q15">P5262-q15</a>（2026-08-19，单选 6 分）</h3>
 <blockquote>
 <p>优化器里引入动量（momentum）项，主要带来什么效果？</p>
 </blockquote>
@@ -910,7 +911,7 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

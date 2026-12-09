@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">数值计算</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="sparse-representation"></span>
   <a class="tag" href="../../search.html?q=%E7%A8%80%E7%96%8F%E7%9F%A9%E9%98%B5">稀疏矩阵</a><a class="tag" href="../../search.html?q=COO">COO</a><a class="tag" href="../../search.html?q=CSR">CSR</a><a class="tag" href="../../search.html?q=CSC">CSC</a><a class="tag" href="../../search.html?q=%E5%AD%98%E5%82%A8">存储</a><a class="tag" href="../../search.html?q=%E9%9B%B6%E5%85%83%E7%B4%A0">零元素</a>
 </div>
 <div class="card-layout">
@@ -192,7 +193,7 @@
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P5566-q14"><a href="../papers/P5566.html#P5566-q14">P5566-q14</a>（2026-09-23，单选 6 分）</h3>
+<h3 id="P5566-q14" data-qkey="P5566-q14"><a href="../papers/P5566.html#P5566-q14">P5566-q14</a>（2026-09-23，单选 6 分）</h3>
 <blockquote>
 <p>用户-物品评分数组极度稀疏（绝大多数为 0）。下列哪种表示通常最省空间？</p>
 </blockquote>
@@ -259,7 +260,7 @@
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

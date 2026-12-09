@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">大模型与工程</span>
   <span class="count">考过 <b>9</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="tensor-parallel"></span>
   <a class="tag" href="../../search.html?q=Megatron-LM">Megatron-LM</a><a class="tag" href="../../search.html?q=%E5%88%97%E5%B9%B6%E8%A1%8C">列并行</a><a class="tag" href="../../search.html?q=%E8%A1%8C%E5%B9%B6%E8%A1%8C">行并行</a><a class="tag" href="../../search.html?q=All-Reduce">All-Reduce</a><a class="tag" href="../../search.html?q=NVLink">NVLink</a><a class="tag" href="../../search.html?q=%E5%88%86%E5%B8%83%E5%BC%8F%E8%AE%AD%E7%BB%83">分布式训练</a>
 </div>
 <div class="card-layout">
@@ -208,7 +209,7 @@ TP 切的是模型计算图里的权重矩阵，每张卡算部分结果再合�
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P0278-q11"><a href="../papers/P0278.html#P0278-q11">P0278-q11</a>（2026-12-04，单选 6 分）</h3>
+<h3 id="P0278-q11" data-qkey="P0278-q11"><a href="../papers/P0278.html#P0278-q11">P0278-q11</a>（2026-12-04，单选 6 分）</h3>
 <blockquote>
 <p>在大规模训练系统设计中，Tensor Parallel 通常部署在单机 GPU 内，而 Pipeline Parallel 可以跨机部署。主要原因是？</p>
 </blockquote>
@@ -251,7 +252,7 @@ TP 切的是模型计算图里的权重矩阵，每张卡算部分结果再合�
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P129-q01"><a href="../papers/P129.html#P129-q01">P129-q01</a>（2026-11-10，单选 6 分）</h3>
+<h3 id="P129-q01" data-qkey="P129-q01"><a href="../papers/P129.html#P129-q01">P129-q01</a>（2026-11-10，单选 6 分）</h3>
 <blockquote>
 <p>用 Megatron-LM 的张量并行切分 Transformer 里两层的 MLP（先上投影、后下投影）时，为了减少跨卡通信量，通常的做法是</p>
 </blockquote>
@@ -294,7 +295,7 @@ TP 切的是模型计算图里的权重矩阵，每张卡算部分结果再合�
 <ul>
 <li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P124-q02"><a href="../papers/P124.html#P124-q02">P124-q02</a>（2026-11-03，单选 6 分）</h3>
+<h3 id="P124-q02" data-qkey="P124-q02"><a href="../papers/P124.html#P124-q02">P124-q02</a>（2026-11-03，单选 6 分）</h3>
 <blockquote>
 <p>每个节点 4 张 GPU 通过 NVLink 全互联，节点之间是高延迟、低带宽的 IB 网络。要压低通信开销，三种并行该怎么摆放？</p>
 <p>公式版：每个节点 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span> 张 GPU 通过 NVLink 全互联，节点之间是高延迟、低带宽的 IB 网络。要压低通信开销，三种并行该怎么摆放？</p>
@@ -338,7 +339,7 @@ TP 切的是模型计算图里的权重矩阵，每张卡算部分结果再合�
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P116-q09"><a href="../papers/P116.html#P116-q09">P116-q09</a>（2026-10-22，单选 6 分）</h3>
+<h3 id="P116-q09" data-qkey="P116-q09"><a href="../papers/P116.html#P116-q09">P116-q09</a>（2026-10-22，单选 6 分）</h3>
 <blockquote>
 <p>集群每台机器 8 卡用 NVLink 互联，机间是高延迟低带宽的 IB。为减小通信瓶颈，并行策略应如何映射到物理拓扑？</p>
 <p>公式版：集群每台机器 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">8</span></span></span></span> 卡用 NVLink 互联，机间是高延迟低带宽的 IB。为减小通信瓶颈，并行策略应如何映射到物理拓扑？</p>
@@ -382,7 +383,7 @@ TP 切的是模型计算图里的权重矩阵，每张卡算部分结果再合�
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5915-q01"><a href="../papers/P5915.html#P5915-q01">P5915-q01</a>（2026-10-14，单选 6 分）</h3>
+<h3 id="P5915-q01" data-qkey="P5915-q01"><a href="../papers/P5915.html#P5915-q01">P5915-q01</a>（2026-10-14，单选 6 分）</h3>
 <blockquote>
 <p>某 Transformer 层在张量并行度为 2 时要做一次 All-Reduce，待同步张量大小为 80MB。网络带宽为 40GB/s，忽略延迟，通信时间约为多少？</p>
 </blockquote>
@@ -425,7 +426,7 @@ TP 切的是模型计算图里的权重矩阵，每张卡算部分结果再合�
 <ul>
 <li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P99-q09"><a href="../papers/P99.html#P99-q09">P99-q09</a>（2026-10-09，单选 6 分）</h3>
+<h3 id="P99-q09" data-qkey="P99-q09"><a href="../papers/P99.html#P99-q09">P99-q09</a>（2026-10-09，单选 6 分）</h3>
 <blockquote>
 <p>Megatron-LM 对 Transformer 里两层线性的 MLP 做张量并行。为少做跨卡通信，通常怎样切？</p>
 </blockquote>
@@ -468,7 +469,7 @@ TP 切的是模型计算图里的权重矩阵，每张卡算部分结果再合�
 <ul>
 <li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5566-q13"><a href="../papers/P5566.html#P5566-q13">P5566-q13</a>（2026-09-23，单选 6 分）</h3>
+<h3 id="P5566-q13" data-qkey="P5566-q13"><a href="../papers/P5566.html#P5566-q13">P5566-q13</a>（2026-09-23，单选 6 分）</h3>
 <blockquote>
 <p>Transformer MLP 中第一层用 ColumnParallelLinear、第二层用 RowParallelLinear，且第一层输出分片直接作为第二层输入分片。两层之间需要何种通信？</p>
 </blockquote>
@@ -511,7 +512,7 @@ TP 切的是模型计算图里的权重矩阵，每张卡算部分结果再合�
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P96-q12"><a href="../papers/P96.html#P96-q12">P96-q12</a>（2026-09-22，单选 6 分）</h3>
+<h3 id="P96-q12" data-qkey="P96-q12"><a href="../papers/P96.html#P96-q12">P96-q12</a>（2026-09-22，单选 6 分）</h3>
 <blockquote>
 <p>Megatron-LM 张量并行切 Transformer 的 MLP（两层线性）时，为了少做跨卡通信，通常</p>
 </blockquote>
@@ -554,7 +555,7 @@ TP 切的是模型计算图里的权重矩阵，每张卡算部分结果再合�
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5336-q13"><a href="../papers/P5336.html#P5336-q13">P5336-q13</a>（2026-09-02，单选 6 分）</h3>
+<h3 id="P5336-q13" data-qkey="P5336-q13"><a href="../papers/P5336.html#P5336-q13">P5336-q13</a>（2026-09-02，单选 6 分）</h3>
 <blockquote>
 <p>采用 Megatron-LM 式张量并行（TP）训练大模型时，All-Reduce 一类的通信主要发生在哪个环节？</p>
 </blockquote>
@@ -621,7 +622,7 @@ TP 切的是模型计算图里的权重矩阵，每张卡算部分结果再合�
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

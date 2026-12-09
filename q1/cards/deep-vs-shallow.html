@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">深度学习基础</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="deep-vs-shallow"></span>
   <a class="tag" href="../../search.html?q=%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0">深度学习</a><a class="tag" href="../../search.html?q=%E8%A1%A8%E7%A4%BA%E5%AD%A6%E4%B9%A0">表示学习</a><a class="tag" href="../../search.html?q=%E5%B1%82%E7%BA%A7%E7%89%B9%E5%BE%81">层级特征</a><a class="tag" href="../../search.html?q=%E6%B5%85%E5%B1%82%E6%A8%A1%E5%9E%8B">浅层模型</a><a class="tag" href="../../search.html?q=%E7%89%B9%E5%BE%81%E5%B7%A5%E7%A8%8B">特征工程</a>
 </div>
 <div class="card-layout">
@@ -205,7 +206,7 @@ SHAP/LIME、注意力可视化、梯度归因、概念激活、代理模型。�
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P5566-q20"><a href="../papers/P5566.html#P5566-q20">P5566-q20</a>（2026-09-23，多选 12 分）</h3>
+<h3 id="P5566-q20" data-qkey="P5566-q20"><a href="../papers/P5566.html#P5566-q20">P5566-q20</a>（2026-09-23，多选 12 分）</h3>
 <blockquote>
 <p>相对浅层模型（如 SVM、逻辑回归），深度学习的潜在优势包括？</p>
 </blockquote>
@@ -272,6 +273,7 @@ SHAP/LIME、注意力可视化、梯度归因、概念激活、代理模型。�
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
+<script src="../../assets/study.js"></script>
 <script src="../../assets/mermaid.min.js"></script>
 <script src="../../assets/mermaid-init.js"></script>
 

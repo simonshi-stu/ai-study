@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">数值计算</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="spline-interpolation"></span>
   <a class="tag" href="../../search.html?q=%E4%B8%89%E6%AC%A1%E6%A0%B7%E6%9D%A1">三次样条</a><a class="tag" href="../../search.html?q=%E9%BE%99%E6%A0%BC%E7%8E%B0%E8%B1%A1">龙格现象</a><a class="tag" href="../../search.html?q=C2%E8%BF%9E%E7%BB%AD">C2连续</a><a class="tag" href="../../search.html?q=%E4%B8%89%E5%AF%B9%E8%A7%92">三对角</a><a class="tag" href="../../search.html?q=%E5%88%86%E6%AE%B5%E6%8F%92%E5%80%BC">分段插值</a>
 </div>
 <div class="card-layout">
@@ -198,7 +199,7 @@
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P52-q19"><a href="../papers/P52.html#P52-q19">P52-q19</a>（2026-09-15，多选 8 分）</h3>
+<h3 id="P52-q19" data-qkey="P52-q19"><a href="../papers/P52.html#P52-q19">P52-q19</a>（2026-09-15，多选 8 分）</h3>
 <blockquote>
 <p>用若干不均匀分布、带噪声的测站数据拟合一片连续温度场（假定温度不会突变）。打算用三次样条插值替换高次多项式插值。下列说法正确的有？</p>
 </blockquote>
@@ -265,7 +266,7 @@
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

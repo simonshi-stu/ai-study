@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">网络结构</span>
   <span class="count">考过 <b>6</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="rnn-lstm"></span>
   <a class="tag" href="../../search.html?q=RNN">RNN</a><a class="tag" href="../../search.html?q=LSTM">LSTM</a><a class="tag" href="../../search.html?q=GRU">GRU</a><a class="tag" href="../../search.html?q=BPTT">BPTT</a><a class="tag" href="../../search.html?q=%E6%A2%AF%E5%BA%A6%E6%B6%88%E5%A4%B1">梯度消失</a><a class="tag" href="../../search.html?q=%E9%97%A8%E6%8E%A7">门控</a>
 </div>
 <div class="card-layout">
@@ -201,7 +202,7 @@ BPTT 沿时间展开，梯度要穿过每个时间步；Transformer 的注意力
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P7232-q09"><a href="../papers/P7232.html#P7232-q09">P7232-q09</a>（2026-11-11，单选 6 分）</h3>
+<h3 id="P7232-q09" data-qkey="P7232-q09"><a href="../papers/P7232.html#P7232-q09">P7232-q09</a>（2026-11-11，单选 6 分）</h3>
 <blockquote>
 <p>下列网络结构中，不属于前馈神经网络的是？</p>
 </blockquote>
@@ -244,7 +245,7 @@ BPTT 沿时间展开，梯度要穿过每个时间步；Transformer 的注意力
 <ul>
 <li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P7221-q12"><a href="../papers/P7221.html#P7221-q12">P7221-q12</a>（2026-11-06，单选 6 分）</h3>
+<h3 id="P7221-q12" data-qkey="P7221-q12"><a href="../papers/P7221.html#P7221-q12">P7221-q12</a>（2026-11-06，单选 6 分）</h3>
 <blockquote>
 <p>路口摄像头连续采集的视频帧要用来判断行人下一步的走向。下列做法最合理的是?</p>
 </blockquote>
@@ -287,7 +288,7 @@ BPTT 沿时间展开，梯度要穿过每个时间步；Transformer 的注意力
 <ul>
 <li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P124-q14"><a href="../papers/P124.html#P124-q14">P124-q14</a>（2026-11-03，单选 6 分）</h3>
+<h3 id="P124-q14" data-qkey="P124-q14"><a href="../papers/P124.html#P124-q14">P124-q14</a>（2026-11-03，单选 6 分）</h3>
 <blockquote>
 <p>把普通 RNN 换成 LSTM，门控主要是为了解决训练中的哪个问题？</p>
 </blockquote>
@@ -330,7 +331,7 @@ BPTT 沿时间展开，梯度要穿过每个时间步；Transformer 的注意力
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P6083-q09"><a href="../papers/P6083.html#P6083-q09">P6083-q09</a>（2026-10-23，单选 6 分）</h3>
+<h3 id="P6083-q09" data-qkey="P6083-q09"><a href="../papers/P6083.html#P6083-q09">P6083-q09</a>（2026-10-23，单选 6 分）</h3>
 <blockquote>
 <p>循环神经网络展开到时刻 t 时，隐藏状态 ht​ 由哪些量决定？</p>
 <p>公式版：循环神经网络展开到时刻 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span> 时，隐藏状态 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">h</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 由哪些量决定？</p>
@@ -374,7 +375,7 @@ BPTT 沿时间展开，梯度要穿过每个时间步；Transformer 的注意力
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5262-q06"><a href="../papers/P5262.html#P5262-q06">P5262-q06</a>（2026-08-19，单选 6 分）</h3>
+<h3 id="P5262-q06" data-qkey="P5262-q06"><a href="../papers/P5262.html#P5262-q06">P5262-q06</a>（2026-08-19，单选 6 分）</h3>
 <blockquote>
 <p>训练循环神经网络（RNN）处理很长的序列时，反向传播最典型的困难是什么？</p>
 </blockquote>
@@ -417,7 +418,7 @@ BPTT 沿时间展开，梯度要穿过每个时间步；Transformer 的注意力
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5262-q20"><a href="../papers/P5262.html#P5262-q20">P5262-q20</a>（2026-08-19，多选 12 分）</h3>
+<h3 id="P5262-q20" data-qkey="P5262-q20"><a href="../papers/P5262.html#P5262-q20">P5262-q20</a>（2026-08-19，多选 12 分）</h3>
 <blockquote>
 <p>针对 RNN 训练中的梯度消失，下面哪些是常用的应对手段？</p>
 </blockquote>
@@ -484,7 +485,7 @@ BPTT 沿时间展开，梯度要穿过每个时间步；Transformer 的注意力
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

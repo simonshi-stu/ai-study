@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">深度学习基础</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="multi-task-learning"></span>
   <a class="tag" href="../../search.html?q=%E5%A4%9A%E4%BB%BB%E5%8A%A1%E5%AD%A6%E4%B9%A0">多任务学习</a><a class="tag" href="../../search.html?q=%E5%85%B1%E4%BA%AB%E7%BC%96%E7%A0%81%E5%99%A8">共享编码器</a><a class="tag" href="../../search.html?q=%E4%BB%BB%E5%8A%A1%E5%A4%B4">任务头</a><a class="tag" href="../../search.html?q=%E6%A2%AF%E5%BA%A6%E5%86%B2%E7%AA%81">梯度冲突</a><a class="tag" href="../../search.html?q=%E8%BE%85%E5%8A%A9%E4%BB%BB%E5%8A%A1">辅助任务</a>
 </div>
 <div class="card-layout">
@@ -199,7 +200,7 @@
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P5345-q04"><a href="../papers/P5345.html#P5345-q04">P5345-q04</a>（2026-09-04，单选 6 分）</h3>
+<h3 id="P5345-q04" data-qkey="P5345-q04"><a href="../papers/P5345.html#P5345-q04">P5345-q04</a>（2026-09-04，单选 6 分）</h3>
 <blockquote>
 <p>多任务学习里常见“公共编码器 + 若干任务专用输出头”的搭法。这种结构最直接的工程收益通常是：</p>
 </blockquote>
@@ -266,6 +267,7 @@
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
+<script src="../../assets/study.js"></script>
 <script src="../../assets/mermaid.min.js"></script>
 <script src="../../assets/mermaid-init.js"></script>
 

@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">深度学习基础</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="backdoor-attack"></span>
   <a class="tag" href="../../search.html?q=%E5%90%8E%E9%97%A8%E6%94%BB%E5%87%BB">后门攻击</a><a class="tag" href="../../search.html?q=%E6%95%B0%E6%8D%AE%E6%8A%95%E6%AF%92">数据投毒</a><a class="tag" href="../../search.html?q=%E8%A7%A6%E5%8F%91%E5%99%A8">触发器</a><a class="tag" href="../../search.html?q=%E6%A8%A1%E5%9E%8B%E5%AE%89%E5%85%A8">模型安全</a><a class="tag" href="../../search.html?q=%E9%98%B2%E5%BE%A1">防御</a>
 </div>
 <div class="card-layout">
@@ -197,7 +198,7 @@ Neural Cleanse 逆向搜索每个类别的潜在触发器，看是否有异常�
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P5915-q15"><a href="../papers/P5915.html#P5915-q15">P5915-q15</a>（2026-10-14，单选 6 分）</h3>
+<h3 id="P5915-q15" data-qkey="P5915-q15"><a href="../papers/P5915.html#P5915-q15">P5915-q15</a>（2026-10-14，单选 6 分）</h3>
 <blockquote>
 <p>攻击者在模型里植入后门，希望输入一旦带上特定触发片段，输出就变成其指定内容。下列哪种现象最符合后门已经生效？</p>
 </blockquote>
@@ -264,6 +265,7 @@ Neural Cleanse 逆向搜索每个类别的潜在触发器，看是否有异常�
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
+<script src="../../assets/study.js"></script>
 <script src="../../assets/mermaid.min.js"></script>
 <script src="../../assets/mermaid-init.js"></script>
 

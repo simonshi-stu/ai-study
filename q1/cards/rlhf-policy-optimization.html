@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">大模型与工程</span>
   <span class="count">考过 <b>15</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="rlhf-policy-optimization"></span>
   <a class="tag" href="../../search.html?q=RLHF">RLHF</a><a class="tag" href="../../search.html?q=PPO">PPO</a><a class="tag" href="../../search.html?q=GRPO">GRPO</a><a class="tag" href="../../search.html?q=GSPO">GSPO</a><a class="tag" href="../../search.html?q=%E9%87%8D%E8%A6%81%E6%80%A7%E9%87%87%E6%A0%B7">重要性采样</a><a class="tag" href="../../search.html?q=%E5%A5%96%E5%8A%B1%E6%A8%A1%E5%9E%8B">奖励模型</a><a class="tag" href="../../search.html?q=KL%E6%83%A9%E7%BD%9A">KL惩罚</a>
 </div>
 <div class="card-layout">
@@ -213,7 +214,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 <li><strong>计算与推导</strong>：P5197-q15、P124-q03、P5345-q06</li>
 <li><strong>工程与实践</strong>：P136-q11、P129-q13、P119-q11、P116-q02、P96-q03、P5457-q11、P110-q10、P5407-q06、P5393-q07</li>
 </ul>
-<h3 id="P5197-q15"><a href="../papers/P5197.html#P5197-q15">P5197-q15</a>（2026-08-05，单选 6 分）<span class="flag flag-dispute">有争议</span></h3>
+<h3 id="P5197-q15" data-qkey="P5197-q15"><a href="../papers/P5197.html#P5197-q15">P5197-q15</a>（2026-08-05，单选 6 分）<span class="flag flag-dispute">有争议</span></h3>
 <blockquote>
 <p>GSPO 在计算重要性采样时改用序列级（sequence-level）比率，而不是逐 token 的比率，这样设计主要是为了解决什么问题？</p>
 </blockquote>
@@ -256,7 +257,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P136-q11"><a href="../papers/P136.html#P136-q11">P136-q11</a>（2026-11-19，单选 6 分）</h3>
+<h3 id="P136-q11" data-qkey="P136-q11"><a href="../papers/P136.html#P136-q11">P136-q11</a>（2026-11-19，单选 6 分）</h3>
 <blockquote>
 <p>在 RLHF 训练流程中，奖励模型（RM）最核心的功能是？</p>
 </blockquote>
@@ -299,7 +300,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P129-q13"><a href="../papers/P129.html#P129-q13">P129-q13</a>（2026-11-10，单选 6 分）</h3>
+<h3 id="P129-q13" data-qkey="P129-q13"><a href="../papers/P129.html#P129-q13">P129-q13</a>（2026-11-10，单选 6 分）</h3>
 <blockquote>
 <p>在对齐阶段训练奖励模型（Reward Model）时，其监督信号主要来自</p>
 </blockquote>
@@ -342,7 +343,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P124-q03"><a href="../papers/P124.html#P124-q03">P124-q03</a>（2026-11-03，单选 6 分）</h3>
+<h3 id="P124-q03" data-qkey="P124-q03"><a href="../papers/P124.html#P124-q03">P124-q03</a>（2026-11-03，单选 6 分）</h3>
 <blockquote>
 <p>RLHF 里训练奖励模型（RM）是为了解决什么？</p>
 </blockquote>
@@ -385,7 +386,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 <ul>
 <li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P119-q11"><a href="../papers/P119.html#P119-q11">P119-q11</a>（2026-10-27，单选 6 分）</h3>
+<h3 id="P119-q11" data-qkey="P119-q11"><a href="../papers/P119.html#P119-q11">P119-q11</a>（2026-10-27，单选 6 分）</h3>
 <blockquote>
 <p>RLHF 流程中训练奖励模型，主要用哪类数据作监督信号？</p>
 </blockquote>
@@ -428,7 +429,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P116-q02"><a href="../papers/P116.html#P116-q02">P116-q02</a>（2026-10-22，单选 6 分）</h3>
+<h3 id="P116-q02" data-qkey="P116-q02"><a href="../papers/P116.html#P116-q02">P116-q02</a>（2026-10-22，单选 6 分）</h3>
 <blockquote>
 <p>语言模型对齐阶段要先训练奖励模型。其监督数据主要来自？</p>
 </blockquote>
@@ -471,7 +472,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P99-q03"><a href="../papers/P99.html#P99-q03">P99-q03</a>（2026-10-09，单选 6 分）</h3>
+<h3 id="P99-q03" data-qkey="P99-q03"><a href="../papers/P99.html#P99-q03">P99-q03</a>（2026-10-09，单选 6 分）</h3>
 <blockquote>
 <p>RLHF 里，奖励模型主要做什么？</p>
 </blockquote>
@@ -514,7 +515,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 <ul>
 <li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P96-q03"><a href="../papers/P96.html#P96-q03">P96-q03</a>（2026-09-22，单选 6 分）</h3>
+<h3 id="P96-q03" data-qkey="P96-q03"><a href="../papers/P96.html#P96-q03">P96-q03</a>（2026-09-22，单选 6 分）</h3>
 <blockquote>
 <p>RLHF 里过度优化奖励模型会出现奖励黑客。下列哪项不属于这类现象？</p>
 </blockquote>
@@ -557,7 +558,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5457-q11"><a href="../papers/P5457.html#P5457-q11">P5457-q11</a>（2026-09-16，单选 6 分）</h3>
+<h3 id="P5457-q11" data-qkey="P5457-q11"><a href="../papers/P5457.html#P5457-q11">P5457-q11</a>（2026-09-16，单选 6 分）</h3>
 <blockquote>
 <p>PPO（近端策略优化）在 RLHF 流程里主要用来做什么？</p>
 </blockquote>
@@ -600,7 +601,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5345-q06"><a href="../papers/P5345.html#P5345-q06">P5345-q06</a>（2026-09-04，单选 6 分）</h3>
+<h3 id="P5345-q06" data-qkey="P5345-q06"><a href="../papers/P5345.html#P5345-q06">P5345-q06</a>（2026-09-04，单选 6 分）</h3>
 <blockquote>
 <p>与 PPO 相比，GRPO 在估计优势时最主要的不同是什么？</p>
 </blockquote>
@@ -643,7 +644,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 <ul>
 <li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P110-q10"><a href="../papers/P110.html#P110-q10">P110-q10</a>（2026-10-20，单选 6 分）</h3>
+<h3 id="P110-q10" data-qkey="P110-q10"><a href="../papers/P110.html#P110-q10">P110-q10</a>（2026-10-20，单选 6 分）</h3>
 <blockquote>
 <p>用奖励模型做 RLHF 时，下面哪一项不算奖励黑客，也不是对奖励模型的过优化？</p>
 </blockquote>
@@ -686,7 +687,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P93-q07"><a href="../papers/P93.html#P93-q07">P93-q07</a>（2026-09-17，单选 4 分）</h3>
+<h3 id="P93-q07" data-qkey="P93-q07"><a href="../papers/P93.html#P93-q07">P93-q07</a>（2026-09-17，单选 4 分）</h3>
 <blockquote>
 <p>RLHF 中奖励模型（RM）的作用，下列哪项最准确？</p>
 </blockquote>
@@ -729,7 +730,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 <ul>
 <li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P52-q06"><a href="../papers/P52.html#P52-q06">P52-q06</a>（2026-09-15，单选 4 分）</h3>
+<h3 id="P52-q06" data-qkey="P52-q06"><a href="../papers/P52.html#P52-q06">P52-q06</a>（2026-09-15，单选 4 分）</h3>
 <blockquote>
 <p>RLHF 中奖励模型（RM）的作用最贴近哪一项？</p>
 </blockquote>
@@ -772,7 +773,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5407-q06"><a href="../papers/P5407.html#P5407-q06">P5407-q06</a>（2026-09-10，单选 4 分）</h3>
+<h3 id="P5407-q06" data-qkey="P5407-q06"><a href="../papers/P5407.html#P5407-q06">P5407-q06</a>（2026-09-10，单选 4 分）</h3>
 <blockquote>
 <p>在 RLHF 流程中，奖励模型（reward model）的拟合主要建立在哪类信号上?</p>
 </blockquote>
@@ -815,7 +816,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5393-q07"><a href="../papers/P5393.html#P5393-q07">P5393-q07</a>（2026-09-08，单选 6 分）</h3>
+<h3 id="P5393-q07" data-qkey="P5393-q07"><a href="../papers/P5393.html#P5393-q07">P5393-q07</a>（2026-09-08，单选 6 分）</h3>
 <blockquote>
 <p>园区导览助手先用监督微调打底，再用人类偏好评分器做对齐。过度追逐评分器分数会出现“奖励黑客”或过优化。以下哪个现象不属于这类典型表现？</p>
 </blockquote>
@@ -882,7 +883,7 @@ token 级比率在长序列上连乘，方差随长度放大，且单个 token �
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

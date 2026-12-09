@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">大模型与工程</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="vector-database"></span>
   <a class="tag" href="../../search.html?q=%E5%90%91%E9%87%8F%E5%BA%93">向量库</a><a class="tag" href="../../search.html?q=Embedding">Embedding</a><a class="tag" href="../../search.html?q=ANN">ANN</a><a class="tag" href="../../search.html?q=HNSW">HNSW</a><a class="tag" href="../../search.html?q=IVF">IVF</a><a class="tag" href="../../search.html?q=%E5%85%83%E6%95%B0%E6%8D%AE">元数据</a>
 </div>
 <div class="card-layout">
@@ -232,7 +233,7 @@ embedding 模型把整段文本编码成一个定长向量，向量库按这个�
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P0155-q03"><a href="../papers/P0155.html#P0155-q03">P0155-q03</a>（2026-11-20，单选 6 分）</h3>
+<h3 id="P0155-q03" data-qkey="P0155-q03"><a href="../papers/P0155.html#P0155-q03">P0155-q03</a>（2026-11-20，单选 6 分）</h3>
 <blockquote>
 <p>某运维知识库用 RAG 检索设备日志，BPE 分词后一条日志切出 12 个 token；Embedding 维度为 1024，每个浮点数占 4 字节；向量库还要为每条向量额外保存 96 字节元数据（日志 ID、采集时间、设备编号）。不考虑对齐与压缩开销，单条日志写进向量库的数据共占多少字节？</p>
 <p>公式版：某运维知识库用 RAG 检索设备日志，BPE 分词后一条日志切出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">12</span></span></span></span> 个 token；Embedding 维度为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1024</span></span></span></span>，每个浮点数占 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span> 字节；向量库还要为每条向量额外保存 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">96</span></span></span></span> 字节元数据（日志 ID、采集时间、设备编号）。不考虑对齐与压缩开销，单条日志写进向量库的数据共占多少字节？</p>
@@ -300,7 +301,7 @@ embedding 模型把整段文本编码成一个定长向量，向量库按这个�
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

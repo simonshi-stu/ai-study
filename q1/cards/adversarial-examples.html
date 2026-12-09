@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">深度学习基础</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="adversarial-examples"></span>
   <a class="tag" href="../../search.html?q=%E5%AF%B9%E6%8A%97%E6%A0%B7%E6%9C%AC">对抗样本</a><a class="tag" href="../../search.html?q=FGSM">FGSM</a><a class="tag" href="../../search.html?q=%E6%89%B0%E5%8A%A8">扰动</a><a class="tag" href="../../search.html?q=%E9%B2%81%E6%A3%92%E6%80%A7">鲁棒性</a><a class="tag" href="../../search.html?q=%E5%AF%B9%E6%8A%97%E8%AE%AD%E7%BB%83">对抗训练</a>
 </div>
 <div class="card-layout">
@@ -193,7 +194,7 @@ FGSM 只走一步（符号梯度），快但弱；PGD 多次小步并在 ε 球�
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P5915-q09"><a href="../papers/P5915.html#P5915-q09">P5915-q09</a>（2026-10-14，单选 6 分）</h3>
+<h3 id="P5915-q09" data-qkey="P5915-q09"><a href="../papers/P5915.html#P5915-q09">P5915-q09</a>（2026-10-14，单选 6 分）</h3>
 <blockquote>
 <p>对抗样本一般是如何构造的？</p>
 </blockquote>
@@ -260,7 +261,7 @@ FGSM 只走一步（符号梯度），快但弱；PGD 多次小步并在 ε 球�
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

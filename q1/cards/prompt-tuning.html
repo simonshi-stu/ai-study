@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">大模型与工程</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="prompt-tuning"></span>
   <a class="tag" href="../../search.html?q=Prompt%20Tuning">Prompt Tuning</a><a class="tag" href="../../search.html?q=Prefix%20Tuning">Prefix Tuning</a><a class="tag" href="../../search.html?q=PEFT">PEFT</a><a class="tag" href="../../search.html?q=%E8%BD%AF%E6%8F%90%E7%A4%BA">软提示</a><a class="tag" href="../../search.html?q=%E5%8F%82%E6%95%B0%E9%AB%98%E6%95%88%E5%BE%AE%E8%B0%83">参数高效微调</a><a class="tag" href="../../search.html?q=%E8%BF%9E%E7%BB%AD%E5%90%91%E9%87%8F">连续向量</a>
 </div>
 <div class="card-layout">
@@ -210,7 +211,7 @@ Prompt tuning 只在输入嵌入前加一段软提示；Prefix tuning 在每层�
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P5393-q14"><a href="../papers/P5393.html#P5393-q14">P5393-q14</a>（2026-09-08，单选 6 分）</h3>
+<h3 id="P5393-q14" data-qkey="P5393-q14"><a href="../papers/P5393.html#P5393-q14">P5393-q14</a>（2026-09-08，单选 6 分）</h3>
 <blockquote>
 <p>工单分类只有少量标注，希望尽量不动底座权重做适配。关于 Prompt Tuning（或 Prefix Tuning）的描述，正确的是？</p>
 </blockquote>
@@ -277,6 +278,7 @@ Prompt tuning 只在输入嵌入前加一段软提示；Prefix tuning 在每层�
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
+<script src="../../assets/study.js"></script>
 <script src="../../assets/mermaid.min.js"></script>
 <script src="../../assets/mermaid-init.js"></script>
 

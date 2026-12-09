@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">大模型与工程</span>
   <span class="count">考过 <b>1</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="prompt-engineering"></span>
   <a class="tag" href="../../search.html?q=%E6%8F%90%E7%A4%BA%E5%B7%A5%E7%A8%8B">提示工程</a><a class="tag" href="../../search.html?q=Few-Shot">Few-Shot</a><a class="tag" href="../../search.html?q=%E6%80%9D%E7%BB%B4%E9%93%BE">思维链</a><a class="tag" href="../../search.html?q=%E8%87%AA%E4%B8%80%E8%87%B4%E6%80%A7">自一致性</a><a class="tag" href="../../search.html?q=ReAct">ReAct</a>
 </div>
 <div class="card-layout">
@@ -192,7 +193,7 @@
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P5915-q12"><a href="../papers/P5915.html#P5915-q12">P5915-q12</a>（2026-10-14，单选 6 分）</h3>
+<h3 id="P5915-q12" data-qkey="P5915-q12"><a href="../papers/P5915.html#P5915-q12">P5915-q12</a>（2026-10-14，单选 6 分）</h3>
 <blockquote>
 <p>在提示中加入 &quot;Let's think step by step&quot;，用来让模型把任务拆开并逐步推理。这属于哪种基础提示方法？</p>
 </blockquote>
@@ -259,6 +260,7 @@
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
+<script src="../../assets/study.js"></script>
 <script src="../../assets/mermaid.min.js"></script>
 <script src="../../assets/mermaid-init.js"></script>
 

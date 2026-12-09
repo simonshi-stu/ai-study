@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">网络结构</span>
   <span class="count">考过 <b>6</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="multimodal-basics"></span>
   <a class="tag" href="../../search.html?q=%E5%A4%9A%E6%A8%A1%E6%80%81">多模态</a><a class="tag" href="../../search.html?q=VQA">VQA</a><a class="tag" href="../../search.html?q=CLIP">CLIP</a><a class="tag" href="../../search.html?q=%E8%B7%A8%E6%A8%A1%E6%80%81%E5%AF%B9%E9%BD%90">跨模态对齐</a><a class="tag" href="../../search.html?q=Connector">Connector</a><a class="tag" href="../../search.html?q=%E8%A7%86%E8%A7%89%E7%BC%96%E7%A0%81%E5%99%A8">视觉编码器</a>
 </div>
 <div class="card-layout">
@@ -195,7 +196,7 @@ ViT 输出的特征空间与 LLM 的词嵌入空间不同，直接拼接 LLM 无
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P5197-q02"><a href="../papers/P5197.html#P5197-q02">P5197-q02</a>（2026-08-05，单选 6 分）</h3>
+<h3 id="P5197-q02" data-qkey="P5197-q02"><a href="../papers/P5197.html#P5197-q02">P5197-q02</a>（2026-08-05，单选 6 分）</h3>
 <blockquote>
 <p>视觉问答（VQA）是一类典型的多模态任务，它的输入与输出分别对应哪组模态？</p>
 </blockquote>
@@ -238,7 +239,7 @@ ViT 输出的特征空间与 LLM 的词嵌入空间不同，直接拼接 LLM 无
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P136-q16"><a href="../papers/P136.html#P136-q16">P136-q16</a>（2026-11-19，多选 12 分）<span class="flag flag-medium">中等把握</span></h3>
+<h3 id="P136-q16" data-qkey="P136-q16"><a href="../papers/P136.html#P136-q16">P136-q16</a>（2026-11-19，多选 12 分）<span class="flag flag-medium">中等把握</span></h3>
 <blockquote>
 <p>多模态大模型要把视觉编码器输出的特征接入语言模型，常用的 Connector 有哪些？</p>
 </blockquote>
@@ -281,7 +282,7 @@ ViT 输出的特征空间与 LLM 的词嵌入空间不同，直接拼接 LLM 无
 <ul>
 <li><strong>答案</strong>：ACD（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P129-q18"><a href="../papers/P129.html#P129-q18">P129-q18</a>（2026-11-10，多选 12 分）</h3>
+<h3 id="P129-q18" data-qkey="P129-q18"><a href="../papers/P129.html#P129-q18">P129-q18</a>（2026-11-10，多选 12 分）</h3>
 <blockquote>
 <p>下列哪些做法能直接促进多模态大模型的跨模态对齐或信息交互？</p>
 </blockquote>
@@ -324,7 +325,7 @@ ViT 输出的特征空间与 LLM 的词嵌入空间不同，直接拼接 LLM 无
 <ul>
 <li><strong>答案</strong>：ACD（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P116-q16"><a href="../papers/P116.html#P116-q16">P116-q16</a>（2026-10-22，多选 12 分）</h3>
+<h3 id="P116-q16" data-qkey="P116-q16"><a href="../papers/P116.html#P116-q16">P116-q16</a>（2026-10-22，多选 12 分）</h3>
 <blockquote>
 <p>下列哪些做法能直接促进多模态大模型的跨模态对齐或信息交互？</p>
 </blockquote>
@@ -367,7 +368,7 @@ ViT 输出的特征空间与 LLM 的词嵌入空间不同，直接拼接 LLM 无
 <ul>
 <li><strong>答案</strong>：ACD（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5938-q19"><a href="../papers/P5938.html#P5938-q19">P5938-q19</a>（2026-10-21，多选 12 分）</h3>
+<h3 id="P5938-q19" data-qkey="P5938-q19"><a href="../papers/P5938.html#P5938-q19">P5938-q19</a>（2026-10-21，多选 12 分）</h3>
 <blockquote>
 <p>多模态大模型中视觉-文本注意力的几种组织方式，下列说法正确的是？</p>
 </blockquote>
@@ -410,7 +411,7 @@ ViT 输出的特征空间与 LLM 的词嵌入空间不同，直接拼接 LLM 无
 <ul>
 <li><strong>答案</strong>：ABD（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P93-q18"><a href="../papers/P93.html#P93-q18">P93-q18</a>（2026-09-17，多选 8 分）</h3>
+<h3 id="P93-q18" data-qkey="P93-q18"><a href="../papers/P93.html#P93-q18">P93-q18</a>（2026-09-17，多选 8 分）</h3>
 <blockquote>
 <p>关于多模态大模型（如 BLIP-2、LLaVA、GPT-4V），下列说法正确的有</p>
 </blockquote>
@@ -477,7 +478,7 @@ ViT 输出的特征空间与 LLM 的词嵌入空间不同，直接拼接 LLM 无
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

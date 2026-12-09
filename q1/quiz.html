@@ -18,22 +18,27 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../q1/index.html">总览</a><a href="../q1/category/index.html">分类</a><a href="../q1/papers/index.html">按场次</a><a href="../q1/quiz.html" class="on">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../q1/index.html">总览</a><a href="../q1/category/index.html">分类</a><a href="../q1/papers/index.html">按场次</a><a href="../q1/quiz.html" class="on">刷题</a><a href="../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
-<h1>刷题模式</h1>
-<div class="quiz-ctrl">
-  <label>范围 <select id="range"></select></label>
-  <label><input type="checkbox" id="shuffle"> 随机顺序</label>
-  <span class="quiz-stat" id="stat"></span>
-  <button type="button" class="btn-ghost" id="reset">清空进度</button>
+<div class="qz-bar">
+  <div class="qz-filters">
+    <label><span>范围</span><select id="scope"></select></label>
+    <label><span>状态</span><select id="status"></select></label>
+    <label class="chk"><input type="checkbox" id="shuffle"> 随机顺序</label>
+  </div>
+  <div class="qz-daily"><div id="daily"></div><label class="goal">每日目标 <input type="number" id="goal" min="1" max="500"> 题</label></div>
+  <p class="muted small" id="range-info"></p>
 </div>
 <div id="quiz" class="quiz"><p class="muted">载入中…</p></div>
+<details class="data-box"><summary>作答记录的保存、导出与清空</summary><div id="data-panel"></div></details>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <noscript>刷题模式需要启用 JavaScript。</noscript>
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../assets/app.js"></script>
 <script src="../q1/quiz-data.js"></script>
+<script src="../assets/study.js"></script>
 <script src="../assets/quiz.js"></script>
 
 </body>

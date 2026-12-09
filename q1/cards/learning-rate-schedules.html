@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">优化方法</span>
   <span class="count">考过 <b>3</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="learning-rate-schedules"></span>
   <a class="tag" href="../../search.html?q=%E5%AD%A6%E4%B9%A0%E7%8E%87">学习率</a><a class="tag" href="../../search.html?q=warmup">warmup</a><a class="tag" href="../../search.html?q=%E4%BD%99%E5%BC%A6%E9%80%80%E7%81%AB">余弦退火</a><a class="tag" href="../../search.html?q=%E9%98%B6%E6%A2%AF%E8%A1%B0%E5%87%8F">阶梯衰减</a><a class="tag" href="../../search.html?q=%E7%BA%BF%E6%80%A7%E7%BC%A9%E6%94%BE">线性缩放</a>
 </div>
 <div class="card-layout">
@@ -199,7 +200,7 @@
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P0155-q19"><a href="../papers/P0155.html#P0155-q19">P0155-q19</a>（2026-11-20，多选 12 分）</h3>
+<h3 id="P0155-q19" data-qkey="P0155-q19"><a href="../papers/P0155.html#P0155-q19">P0155-q19</a>（2026-11-20，多选 12 分）</h3>
 <blockquote>
 <p>训练深层网络时学习率怎么设置，下面哪些说法正确？</p>
 </blockquote>
@@ -242,7 +243,7 @@
 <ul>
 <li><strong>答案</strong>：ABC（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P7221-q01"><a href="../papers/P7221.html#P7221-q01">P7221-q01</a>（2026-11-06，单选 6 分）</h3>
+<h3 id="P7221-q01" data-qkey="P7221-q01"><a href="../papers/P7221.html#P7221-q01">P7221-q01</a>（2026-11-06，单选 6 分）</h3>
 <blockquote>
 <p>训练已接近收敛，验证损失不再明显下降，但参数仍在最优点附近来回小幅摆动。要让后期的参数更新更平缓、减轻这种震荡，实践中常用的做法是?</p>
 </blockquote>
@@ -285,7 +286,7 @@
 <ul>
 <li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P108-q08"><a href="../papers/P108.html#P108-q08">P108-q08</a>（2026-10-13，单选 6 分）</h3>
+<h3 id="P108-q08" data-qkey="P108-q08"><a href="../papers/P108.html#P108-q08">P108-q08</a>（2026-10-13，单选 6 分）</h3>
 <blockquote>
 <p>学习率设得过大时，训练最常见的现象是</p>
 </blockquote>
@@ -352,7 +353,7 @@
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

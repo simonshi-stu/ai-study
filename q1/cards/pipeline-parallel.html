@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">大模型与工程</span>
   <span class="count">考过 <b>2</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="pipeline-parallel"></span>
   <a class="tag" href="../../search.html?q=%E6%B5%81%E6%B0%B4%E7%BA%BF%E5%B9%B6%E8%A1%8C">流水线并行</a><a class="tag" href="../../search.html?q=%E6%B0%94%E6%B3%A1">气泡</a><a class="tag" href="../../search.html?q=micro-batch">micro-batch</a><a class="tag" href="../../search.html?q=1F1B">1F1B</a><a class="tag" href="../../search.html?q=%E9%98%B6%E6%AE%B5%E5%88%92%E5%88%86">阶段划分</a>
 </div>
 <div class="card-layout">
@@ -189,7 +190,7 @@
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P129-q06"><a href="../papers/P129.html#P129-q06">P129-q06</a>（2026-11-10，单选 6 分）</h3>
+<h3 id="P129-q06" data-qkey="P129-q06"><a href="../papers/P129.html#P129-q06">P129-q06</a>（2026-11-10，单选 6 分）</h3>
 <blockquote>
 <p>把大模型按流水线并行切到多张卡上后，某张卡必须等前一级 Stage 的输出才能开工，这段时间 GPU 处于空转状态。这种空转叫</p>
 </blockquote>
@@ -232,7 +233,7 @@
 <ul>
 <li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5345-q16"><a href="../papers/P5345.html#P5345-q16">P5345-q16</a>（2026-09-04，多选 12 分）</h3>
+<h3 id="P5345-q16" data-qkey="P5345-q16"><a href="../papers/P5345.html#P5345-q16">P5345-q16</a>（2026-09-04，多选 12 分）</h3>
 <blockquote>
 <p>在流水线并行中，若个别 stage 的耗时明显长于其余 stage，气泡会加重。下列哪些做法更合理？</p>
 </blockquote>
@@ -299,7 +300,7 @@
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>

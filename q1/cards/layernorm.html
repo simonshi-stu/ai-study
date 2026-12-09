@@ -18,7 +18,7 @@
       <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
     </form>
   </div>
-  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a><a href="../../q1/stats.html">学习记录</a></div></nav>
 </header>
 <main class="wrap">
 
@@ -27,6 +27,7 @@
 <div class="card-meta">
   <span class="pill">深度学习基础</span>
   <span class="count">考过 <b>3</b> 次</span>
+  <span class="my-progress" id="my-progress" data-card="layernorm"></span>
   <a class="tag" href="../../search.html?q=LayerNorm">LayerNorm</a><a class="tag" href="../../search.html?q=RMSNorm">RMSNorm</a><a class="tag" href="../../search.html?q=%E5%BD%92%E4%B8%80%E5%8C%96">归一化</a><a class="tag" href="../../search.html?q=%E8%AE%AD%E7%BB%83%E7%A8%B3%E5%AE%9A">训练稳定</a><a class="tag" href="../../search.html?q=Transformer">Transformer</a>
 </div>
 <div class="card-layout">
@@ -241,7 +242,7 @@ Pre-LN：<span class="katex"><span class="katex-html" aria-hidden="true"><span c
 </li>
 </ol>
 <h2 id="s10">10. 本卡覆盖的真题</h2>
-<h3 id="P5915-q11"><a href="../papers/P5915.html#P5915-q11">P5915-q11</a>（2026-10-14，单选 6 分）</h3>
+<h3 id="P5915-q11" data-qkey="P5915-q11"><a href="../papers/P5915.html#P5915-q11">P5915-q11</a>（2026-10-14，单选 6 分）</h3>
 <blockquote>
 <p>注意力计算前对向量 x 做 RMSNorm：x/RMS(x)⋅g。不计可学习系数 g，这一步对随后的 q⋅k 有什么实质作用？</p>
 <p>公式版：注意力计算前对向量 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 做 RMSNorm：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">x</span><span class="mord">/</span><span class="mord"><span class="mord mathrm">RMS</span></span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span></span></span></span>。不计可学习系数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span></span></span></span>，这一步对随后的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6389em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> 有什么实质作用？</p>
@@ -285,7 +286,7 @@ Pre-LN：<span class="katex"><span class="katex-html" aria-hidden="true"><span c
 <ul>
 <li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5466-q11"><a href="../papers/P5466.html#P5466-q11">P5466-q11</a>（2026-09-18，单选 6 分）</h3>
+<h3 id="P5466-q11" data-qkey="P5466-q11"><a href="../papers/P5466.html#P5466-q11">P5466-q11</a>（2026-09-18，单选 6 分）</h3>
 <blockquote>
 <p>推理时用低阶泰勒展开去近似 LayerNorm 中的倒数平方根，主要误差出现在</p>
 </blockquote>
@@ -328,7 +329,7 @@ Pre-LN：<span class="katex"><span class="katex-html" aria-hidden="true"><span c
 <ul>
 <li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
 </ul>
-<h3 id="P5457-q07"><a href="../papers/P5457.html#P5457-q07">P5457-q07</a>（2026-09-16，单选 6 分）</h3>
+<h3 id="P5457-q07" data-qkey="P5457-q07"><a href="../papers/P5457.html#P5457-q07">P5457-q07</a>（2026-09-16，单选 6 分）</h3>
 <blockquote>
 <p>融合 LayerNorm Kernel 时往往要扫两遍输入（先均值、后方差）。更合理的优化是？</p>
 </blockquote>
@@ -395,7 +396,7 @@ Pre-LN：<span class="katex"><span class="katex-html" aria-hidden="true"><span c
 </main>
 <footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
 <script src="../../assets/app.js"></script>
-
+<script src="../../assets/study.js"></script>
 
 </body>
 </html>
