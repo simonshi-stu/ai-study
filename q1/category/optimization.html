@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>优化方法 · AI 学习站</title>
+<meta name="description" content="个人 AI 学习笔记：华为 AI 方向机考知识卡与 AI 应用项目。">
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-root="../../">
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../../index.html">AI 学习站</a>
+    <nav class="sections"><a href="../../q1/index.html" class="on">机考知识卡</a><a href="../../ai-apps/index.html">AI 应用</a></nav>
+    <form class="search-box" action="../../search.html" method="get" role="search">
+      <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
+    </form>
+  </div>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+</header>
+<main class="wrap">
+<nav class="crumbs"><a href="../index.html">机考知识卡</a> › <a href="index.html">分类</a></nav>
+<h1>优化方法</h1><p class="muted">3 张卡，按考过的次数排序。</p>
+<ul class="card-grid"><li class="tile"><a href="../cards/optimizers.html">
+    <b>优化器：SGD、Momentum、Adam 与 AdamW</b><span class="count">考过 13 次</span>
+    <span class="desc">SGD 沿负梯度走，简单但受曲率影响大；Momentum 累积历史梯度，抑制震荡、加速沿平坦方向前进；Adam 同时用一阶矩和二阶矩，给每个参数自适应步长，并用偏差校正修正初期…</span></a></li><li class="tile"><a href="../cards/learning-rate-schedules.html">
+    <b>学习率调度：Warmup、余弦与阶梯衰减</b><span class="count">考过 3 次</span>
+    <span class="desc">学习率决定每步走多远：太大会震荡/发散，太小收敛慢。实践常用「warmup + 衰减」：先用小学习率热身，避免初期大步长破坏参数；再按余弦/阶梯/指数衰减到接近 0，让后期精细…</span></a></li><li class="tile"><a href="../cards/convexity.html">
+    <b>凸函数与凸优化</b><span class="count">考过 1 次</span>
+    <span class="desc">凸函数满足 f(\theta x+(1-\theta)y)\le\theta f(x)+(1-\theta)f(y)：图像上任意两点连线都在函数上方。可微时等价于 f(y)\g…</span></a></li></ul>
+</main>
+<footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
+<script src="../../assets/app.js"></script>
+
+
+</body>
+</html>

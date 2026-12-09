@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大模型与工程 · AI 学习站</title>
+<meta name="description" content="个人 AI 学习笔记：华为 AI 方向机考知识卡与 AI 应用项目。">
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-root="../../">
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../../index.html">AI 学习站</a>
+    <nav class="sections"><a href="../../q1/index.html" class="on">机考知识卡</a><a href="../../ai-apps/index.html">AI 应用</a></nav>
+    <form class="search-box" action="../../search.html" method="get" role="search">
+      <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
+    </form>
+  </div>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+</header>
+<main class="wrap">
+<nav class="crumbs"><a href="../index.html">机考知识卡</a> › <a href="index.html">分类</a></nav>
+<h1>大模型与工程</h1><p class="muted">31 张卡，按考过的次数排序。</p>
+<ul class="card-grid"><li class="tile"><a href="../cards/tokenization.html">
+    <b>分词与子词算法：BPE、WordPiece、Unigram</b><span class="count">考过 18 次</span>
+    <span class="desc">分词器把原始文本变成模型可处理的离散 token。词级词表太大且遇到未登录词就失效，字符级序列太长，子词（subword）折中：高频词整词保留，低频词拆成常见片段。BPE 反复…</span></a></li><li class="tile"><a href="../cards/rlhf-policy-optimization.html">
+    <b>RLHF 策略优化：PPO、GRPO 与 GSPO</b><span class="count">考过 15 次</span>
+    <span class="desc">RLHF 分三步：SFT 打底、训练奖励模型（RM）学人类偏好、用策略优化（PPO/GRPO/GSPO）让语言模型生成高奖励回答。PPO 用 token 级重要性比率和 cli…</span></a></li><li class="tile"><a href="../cards/quantization.html">
+    <b>模型量化：INT8、INT4 与 PTQ/QAT</b><span class="count">考过 14 次</span>
+    <span class="desc">量化把浮点权重/激活映射到低位整数（INT8/INT4），用 scale（和 zero-point）做仿射变换，推理时再反量化或用整数核计算。最直接的收益是权重体积和显存占用按…</span></a></li><li class="tile"><a href="../cards/tensor-parallel.html">
+    <b>张量并行（Tensor Parallel）</b><span class="count">考过 9 次</span>
+    <span class="desc">张量并行把同一层的权重矩阵切到多张卡上，每张卡算一部分输出，再用 All-Reduce 把部分和拼成完整结果。它切的是权重而不是数据，通信发生在每一层内部，频率高、延迟敏感，所…</span></a></li><li class="tile"><a href="../cards/prefill-decode.html">
+    <b>Prefill 与 Decode：两阶段的性能瓶颈</b><span class="count">考过 9 次</span>
+    <span class="desc">自回归推理分两段：prefill 一次把整段 prompt 过一遍，矩阵乘维度大、并行度高，通常算力受限，决定首 token 延迟 TTFT；decode 每次只生成一个 to…</span></a></li><li class="tile"><a href="../cards/kernel-fusion.html">
+    <b>算子融合（Kernel Fusion）</b><span class="count">考过 8 次</span>
+    <span class="desc">算子融合把多个小算子（如 Q/K/V 三个投影、Mul+Add+SiLU）合并成一个 GPU kernel，一次启动完成多步计算。收益有两块：减少 kernel 启动/调度开销…</span></a></li><li class="tile"><a href="../cards/gpu-memory.html">
+    <b>GPU 存储层次与访存</b><span class="count">考过 8 次</span>
+    <span class="desc">GPU 的存储是金字塔：寄存器最快但每线程很少，共享内存/SRAM 可编程且低延迟，L1/L2 缓存居中，HBM 显存容量大但延迟高、带宽有限。性能优化的核心是「让数据尽量留在…</span></a></li><li class="tile"><a href="../cards/paged-attention.html">
+    <b>PagedAttention 与 KV Cache 分页管理</b><span class="count">考过 7 次</span>
+    <span class="desc">自回归推理的 KV Cache 会随生成长度动态增长，传统做法为每个请求按最大长度预留一整块连续显存，浪费常达 60% 以上，还会被碎片卡住。PagedAttention 把 …</span></a></li><li class="tile"><a href="../cards/flash-attention.html">
+    <b>FlashAttention：分块与算子融合</b><span class="count">考过 6 次</span>
+    <span class="desc">标准注意力要把 n\times n 的分数矩阵写回 HBM，再读出来做 softmax 和乘 V，显存和带宽都被这个二次矩阵拖垮。FlashAttention 把 Q/K/V …</span></a></li><li class="tile"><a href="../cards/rag.html">
+    <b>RAG：检索增强生成</b><span class="count">考过 6 次</span>
+    <span class="desc">RAG 先从外部知识库检索与问题相关的片段，再把片段拼进 prompt 让 LLM 生成答案。它解决「模型不知道最新/私有知识」和「幻觉」问题。效果取决于整条链路：切分是否保留…</span></a></li><li class="tile"><a href="../cards/decoding-strategies.html">
+    <b>解码策略：贪心、束搜索、Top-k 与 Top-p</b><span class="count">考过 5 次</span>
+    <span class="desc">解码决定「给定概率分布怎么选下一个 token」。贪心每步取最大概率，确定但容易重复；束搜索保留 K 条累计概率最高的路径，更可能找到高概率序列，但计算贵、输出偏保守；Top-…</span></a></li><li class="tile"><a href="../cards/inference-memory.html">
+    <b>推理显存构成与峰值估算</b><span class="count">考过 5 次</span>
+    <span class="desc">推理时的峰值显存不等于权重文件大小：除了权重，还要放 KV Cache、中间激活、算子临时 buffer、运行时上下文和并发请求的副本。权重是常量，KV Cache 随上下文长…</span></a></li><li class="tile"><a href="../cards/kv-cache.html">
+    <b>KV Cache：原理、显存与优化</b><span class="count">考过 5 次</span>
+    <span class="desc">自回归生成时，每个新 token 都要对历史 token 做注意力。KV Cache 把历史 token 在每层的 Key/Value 存下来，后续步骤直接复用，避免重复计算；…</span></a></li><li class="tile"><a href="../cards/agent-basics.html">
+    <b>LLM Agent：ReAct、规划与工具调用</b><span class="count">考过 5 次</span>
+    <span class="desc">LLM Agent 让模型在「推理—行动—观察」循环里使用工具、访问记忆、分解任务，直到完成目标。ReAct 是 Reasoning + Acting：先想一步、再调工具、看结…</span></a></li><li class="tile"><a href="../cards/data-curation.html">
+    <b>SFT 数据清洗：去重、质量与多样性</b><span class="count">考过 5 次</span>
+    <span class="desc">SFT 数据少而精，清洗比堆量更重要。流程是：先去重（精确/近邻/语义），再按质量过滤（长度、语言、格式、困惑度、奖励模型），再做去污染（对测试集去重），最后按语义方向聚类、每…</span></a></li><li class="tile"><a href="../cards/zero-data-parallel.html">
+    <b>ZeRO 与数据并行显存优化</b><span class="count">考过 5 次</span>
+    <span class="desc">普通数据并行（DDP）每张卡都存一份完整模型、梯度和优化器状态，显存冗余极大。ZeRO 把这些状态切到各卡：ZeRO-1 切优化器状态，ZeRO-2 再切梯度，ZeRO-3 再…</span></a></li><li class="tile"><a href="../cards/emergent-abilities.html">
+    <b>涌现能力（Emergent Abilities）</b><span class="count">考过 4 次</span>
+    <span class="desc">涌现能力指模型规模（参数、数据、算力）跨过某个阈值后，突然表现出小模型几乎没有的能力，例如多步算术、思维链推理、指令跟随。曲线看起来像「从随机到会」的相变。但「涌现」是否是真实…</span></a></li><li class="tile"><a href="../cards/instruction-tuning.html">
+    <b>指令微调（SFT）与损失掩码</b><span class="count">考过 4 次</span>
+    <span class="desc">指令微调（SFT）是在「指令 + 回答」数据上继续做下一 token 预测，让预训练模型学会按指令作答。关键实现有两点：全程用因果掩码防止看未来；损失只算助手回复的 token…</span></a></li><li class="tile"><a href="../cards/lora.html">
+    <b>LoRA 低秩适配</b><span class="count">考过 4 次</span>
+    <span class="desc">LoRA 冻结预训练权重 W，在旁边加一个低秩旁路 \Delta W=BA（B\in\mathbb{R}^{d\times r}，A\in\mathbb{R}^{r\times…</span></a></li><li class="tile"><a href="../cards/training-stability.html">
+    <b>大模型训练稳定性与效率手段</b><span class="count">考过 3 次</span>
+    <span class="desc">大模型训练稳定的核心是「控制每步更新的幅度与数值范围」：warmup 避免初期大步长、梯度裁剪防止爆炸、混合精度省显存提速、归一化/残差稳住信号、学习率调度让后期精细收敛。效率…</span></a></li><li class="tile"><a href="../cards/moe.html">
+    <b>混合专家模型（MoE）与专家并行</b><span class="count">考过 2 次</span>
+    <span class="desc">MoE 把 FFN 拆成多个「专家」，每个 token 由路由器选 Top-k 个专家计算，再按门控权重加权求和。总参数量可以很大，但每个 token 只激活少数专家，计算量接…</span></a></li><li class="tile"><a href="../cards/pipeline-parallel.html">
+    <b>流水线并行与气泡</b><span class="count">考过 2 次</span>
+    <span class="desc">流水线并行按层把模型切成多个 stage，放到不同 GPU 上；一个 batch 再切成多个 micro-batch，让各 stage 像工厂流水线一样重叠执行。但 stage…</span></a></li><li class="tile"><a href="../cards/checkpointing-offload.html">
+    <b>梯度检查点与 ZeRO-Offload</b><span class="count">考过 2 次</span>
+    <span class="desc">梯度检查点（activation checkpointing）不保存全部中间激活，反向时从少量检查点重算前向，用时间换显存；ZeRO-Offload 把优化器状态/参数/梯度搬…</span></a></li><li class="tile"><a href="../cards/inference-latency.html">
+    <b>推理延迟优化：KV Cache、量化与批处理</b><span class="count">考过 2 次</span>
+    <span class="desc">单 token 生成延迟由「每步要读多少数据、算多少」决定。KV Cache 避免重复计算历史 K/V；FlashAttention 减少 HBM 读写；INT8/INT4 量…</span></a></li><li class="tile"><a href="../cards/pass-at-k.html">
+    <b>Pass@k：代码生成的无偏估计指标</b><span class="count">考过 2 次</span>
+    <span class="desc">Pass@k 衡量「给模型 k 次机会，至少有一次能通过全部测试」的概率。工程上不能只采样 k 个样本（要么 0 要么 1），而是每个问题采样 n 个（n≥k）、数出 c 个正…</span></a></li><li class="tile"><a href="../cards/reinforcement-learning-basics.html">
+    <b>强化学习基础：MDP、回报与分层策略</b><span class="count">考过 1 次</span>
+    <span class="desc">强化学习研究智能体如何在环境中通过试错最大化长期回报：环境用状态、动作、转移概率、奖励描述（MDP），策略决定在每个状态做什么，价值函数评估状态/动作的好坏。分层强化学习把长任…</span></a></li><li class="tile"><a href="../cards/prompt-engineering.html">
+    <b>提示工程：Zero/Few-Shot 与思维链</b><span class="count">考过 1 次</span>
+    <span class="desc">提示工程用输入文本引导模型行为：zero-shot 只给任务描述，few-shot 给几个示例，思维链（CoT）要求模型先写推理步骤再给答案，自一致性采样多条推理路径投票，Re…</span></a></li><li class="tile"><a href="../cards/vector-database.html">
+    <b>向量数据库与向量检索</b><span class="count">考过 1 次</span>
+    <span class="desc">向量数据库把文本/图像经 embedding 变成定长向量，连同 ID、时间等元数据存起来，用近似最近邻（ANN）索引（HNSW、IVF、PQ）快速找「最相似」的若干条。存储单…</span></a></li><li class="tile"><a href="../cards/advantage-function-rl.html">
+    <b>优势函数与广义优势估计（GAE）</b><span class="count">考过 1 次</span>
+    <span class="desc">优势函数 A^\pi(s,a)=Q^\pi(s,a)-V^\pi(s) 衡量「在状态 s 下做动作 a 比按当前策略的平均表现好多少」。它把策略梯度的方差降下来：不用回报的绝对…</span></a></li><li class="tile"><a href="../cards/continuous-batching.html">
+    <b>Continuous Batching（连续批处理）</b><span class="count">考过 1 次</span>
+    <span class="desc">Continuous batching 是迭代级调度：每个 decode step 结束后，已完成的请求立刻释放槽位，新请求马上填入，而不是等整批最慢的请求结束。它提高 GPU…</span></a></li><li class="tile"><a href="../cards/prompt-tuning.html">
+    <b>Prompt Tuning 与 Prefix Tuning</b><span class="count">考过 1 次</span>
+    <span class="desc">Prompt Tuning 在输入前拼接一段可学习的连续向量（soft prompt），冻结底座模型，只训练这段向量；Prefix Tuning 则在每层注意力的 Key/Va…</span></a></li></ul>
+</main>
+<footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
+<script src="../../assets/app.js"></script>
+
+
+</body>
+</html>

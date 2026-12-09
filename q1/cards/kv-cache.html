@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KV Cache：原理、显存与优化 · AI 学习站</title>
+<meta name="description" content="自回归生成时，每个新 token 都要对历史 token 做注意力。KV Cache 把历史 token 在每层的 Key/Value 存下来，后续步骤直接复用，避免重复计算；…">
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-root="../../">
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../../index.html">AI 学习站</a>
+    <nav class="sections"><a href="../../q1/index.html" class="on">机考知识卡</a><a href="../../ai-apps/index.html">AI 应用</a></nav>
+    <form class="search-box" action="../../search.html" method="get" role="search">
+      <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
+    </form>
+  </div>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+</header>
+<main class="wrap">
+
+<nav class="crumbs"><a href="../index.html">机考知识卡</a> › <a href="../category/llm-engineering.html">大模型与工程</a></nav>
+<h1 class="card-title">KV Cache：原理、显存与优化</h1>
+<div class="card-meta">
+  <span class="pill">大模型与工程</span>
+  <span class="count">考过 <b>5</b> 次</span>
+  <a class="tag" href="../../search.html?q=KV%20Cache">KV Cache</a><a class="tag" href="../../search.html?q=%E8%87%AA%E5%9B%9E%E5%BD%92">自回归</a><a class="tag" href="../../search.html?q=%E6%98%BE%E5%AD%98">显存</a><a class="tag" href="../../search.html?q=MQA">MQA</a><a class="tag" href="../../search.html?q=GQA">GQA</a><a class="tag" href="../../search.html?q=PagedAttention">PagedAttention</a>
+</div>
+<div class="card-layout">
+  <aside class="toc"><details open><summary>目录</summary><ol><li><a href="#s1">一句话结论</a></li><li><a href="#s2">图像化理解</a></li><li><a href="#s3">它解决什么问题、用在哪类问题上</a></li><li><a href="#s4">为什么要用它</a></li><li><a href="#s5">核心公式与计算</a></li><li><a href="#s6">关键性质</a></li><li><a href="#s7">常见错误说法</a></li><li><a href="#s8">常见考法与变式</a></li><li><a href="#s9">延伸问题</a></li><li><a href="#s10">本卡覆盖的真题</a></li><li><a href="#s11">自测</a></li></ol></details></aside>
+  <article class="md"><h2 id="s1">1. 一句话结论</h2>
+<p>自回归生成时，每个新 token 都要对历史 token 做注意力。KV Cache 把历史 token 在每层的 Key/Value 存下来，后续步骤直接复用，避免重复计算；代价是显存随「层数 × KV 头数 × 头维 × 序列长度 × 并发」线性增长。它只用于推理（训练时并行计算，不需要自回归缓存）。GQA/MLA 减少 KV 头/维度，PagedAttention 管理碎片，量化降低位宽。</p>
+<h2 id="s2">2. 图像化理解</h2>
+<p><img src="assets/kv-cache/fig1-growth.svg" alt="KV Cache 随上下文增长" loading="lazy"></p>
+<p>读图要点：</p>
+<ul>
+<li>横轴是上下文长度，纵轴是 KV Cache 大小；三条线都线性增长。</li>
+<li>MHA（32 KV 头）在 10K 上下文约 5.4GB；GQA（8 头）约 1.3GB；MLA 约 0.75GB。</li>
+<li>长度翻倍，缓存翻倍；并发再乘上去。</li>
+<li>这就是长上下文/高并发服务必须先管 KV 的原因。</li>
+</ul>
+<h2 id="s3">3. 它解决什么问题、用在哪类问题上</h2>
+<ul>
+<li><strong>自回归推理</strong>：避免每步重算历史 K/V。</li>
+<li><strong>长上下文服务</strong>：KV 是显存大头，决定并发/长度上限。</li>
+<li><strong>多轮对话</strong>：复用历史 KV（prefix cache）。</li>
+<li><strong>不适用</strong>：训练（并行计算，不需要自回归缓存）；某些需要重新编码的架构。</li>
+</ul>
+<h2 id="s4">4. 为什么要用它</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方案</th>
+<th>每步计算</th>
+<th>显存</th>
+<th>延迟</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>无缓存</td>
+<td>重算全部历史</td>
+<td>低</td>
+<td>随长度增长</td>
+</tr>
+<tr>
+<td>KV Cache</td>
+<td>只算当前 token</td>
+<td>高（存历史）</td>
+<td>大幅降低</td>
+</tr>
+<tr>
+<td>滑窗/稀疏</td>
+<td>只保留部分历史</td>
+<td>中</td>
+<td>损失长程</td>
+</tr>
+</tbody>
+</table></div>
+<p>KV Cache 用显存换计算，是 decode 提速的关键。</p>
+<h2 id="s5">5. 核心公式与计算</h2>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">KV</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">layers</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.9503em;vertical-align:-0.367em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">kv_heads</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.367em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">head</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">L</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal">b</span></span></span></span></span></div>
+<p><strong>手算例子</strong>：32 层、32 个 KV 头、头维 128、4096 上下文、FP16。</p>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">32</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">32</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">128</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">4096</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2.147</span></span></span></span>GB。</li>
+<li>GQA 8 头：0.537GB；MQA 1 头：0.067GB。</li>
+<li>若并发 8 路：MHA 约 17.2GB，GQA 约 4.3GB。</li>
+<li>长度 128K：MHA 约 68.7GB，单卡放不下。</li>
+</ul>
+<h2 id="s6">6. 关键性质</h2>
+<ol>
+<li><strong>只存 K/V，不存 Q</strong>：Q 只用一次，K/V 要被后续读取。</li>
+<li><strong>随序列长度线性增长</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">L</span></span></span></span> 翻倍缓存翻倍。</li>
+<li><strong>随并发线性增长</strong>：每请求一份。</li>
+<li><strong>训练不用</strong>：训练并行处理整段序列，没有自回归缓存。</li>
+<li><strong>GQA/MLA 降 KV</strong>：少头/压缩 latent。</li>
+<li><strong>PagedAttention 管碎片</strong>：固定页+页表。</li>
+<li><strong>可量化</strong>：INT8/FP8 KV 降位宽，但注意精度。</li>
+</ol>
+<h2 id="s7">7. 常见错误说法</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>错误说法</th>
+<th>为什么错</th>
+<th>正确说法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KV Cache 也用于训练</td>
+<td>训练不需要自回归缓存</td>
+<td>只用于推理</td>
+</tr>
+<tr>
+<td>KV Cache 存 Q</td>
+<td>存的是 K 和 V</td>
+<td>Q 算完即弃</td>
+</tr>
+<tr>
+<td>KV Cache 大小与序列长度无关</td>
+<td>线性增长</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">L</span></span></span></span> 翻倍翻倍</td>
+</tr>
+<tr>
+<td>KV Cache 与并发无关</td>
+<td>每请求一份</td>
+<td>并发乘上去</td>
+</tr>
+<tr>
+<td>GQA 会增加 KV</td>
+<td>它减少 KV 头</td>
+<td>缓存更小</td>
+</tr>
+<tr>
+<td>KV 量化不影响精度</td>
+<td>低位宽有精度损失</td>
+<td>要评估</td>
+</tr>
+<tr>
+<td>有了 KV Cache 就不需要算力</td>
+<td>decode 仍要算当前 token</td>
+<td>省的是历史重算</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s8">8. 常见考法与变式</h2>
+<ul>
+<li><strong>公式计算</strong>：给层数/头数/长度，算 KV（本卡真题）。</li>
+<li><strong>增长规律</strong>：问长度/并发翻倍的影响。</li>
+<li><strong>训练 vs 推理</strong>：问训练是否用 KV Cache。</li>
+<li><strong>GQA/MLA</strong>：问 KV 缩减比例。</li>
+<li><strong>PagedAttention</strong>：问碎片管理。</li>
+<li><strong>长上下文</strong>：问 128K 的 KV 多大。</li>
+</ul>
+<h2 id="s9">9. 延伸问题</h2>
+<ol>
+<li>
+<p><strong>为什么只缓存 K/V，不缓存 Q？</strong>
+Q 是当前 token 的查询，只用于当前步；K/V 要被后续所有 token 的注意力读取，所以缓存它们。每层、每个 KV 头、每个历史位置都要存。</p>
+</li>
+<li>
+<p><strong>KV Cache 与 batch 的关系？</strong>
+每个请求有自己的 KV；batch 内并发 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span> 路，缓存约乘 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span>。PagedAttention 用块表管理多请求的 KV，提升显存利用率。</p>
+</li>
+<li>
+<p><strong>GQA 为什么能省 KV？</strong>
+多个 Q 头共享一组 K/V 头，KV 头数从 32 降到 8 或更少，缓存按比例缩小；Q 头数不变，注意力计算量基本不变。</p>
+</li>
+<li>
+<p><strong>MLA 的 latent 是什么？</strong>
+把 K/V 压缩到一个低维隐向量（如 512+64），缓存 latent 而不是完整多头 K/V；使用时投影回。KV 更小，但需要额外投影计算。</p>
+</li>
+<li>
+<p><strong>KV 量化怎么做？</strong>
+对 K/V 张量做 per-channel/group 量化到 INT8/FP8，减少位宽；decode 读取量减半，速度提升。要注意离群值和长上下文精度。</p>
+</li>
+<li>
+<p><strong>prefix cache 是什么？</strong>
+多个请求共享相同前缀（system prompt、文档）时，复用前缀的 KV，避免重复 prefill。PagedAttention 的共享块/引用计数支持这种复用。</p>
+</li>
+</ol>
+<h2 id="s10">10. 本卡覆盖的真题</h2>
+<h3 id="P5915-q19"><a href="../papers/P5915.html#P5915-q19">P5915-q19</a>（2026-10-14，多选 12 分）</h3>
+<blockquote>
+<p>推理时使用 KV Cache，哪些描述成立？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>占用随序列长度线性增加</td>
+<td>正确</td>
+<td>随序列长度线性增长。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>训练阶段同样会使用 KV Cache</td>
+<td>错误</td>
+<td>训练不做自回归 KV 缓存。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>保存的是历史 token 的 Key 与 Value</td>
+<td>正确</td>
+<td>缓存的是 K 和 V。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>可以避免重复计算历史 token，从而加快推理</td>
+<td>正确</td>
+<td>该选项的表述成立：避免重复计算历史。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：ACD（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P99-q07"><a href="../papers/P99.html#P99-q07">P99-q07</a>（2026-10-09，单选 6 分）</h3>
+<blockquote>
+<p>线上要跑 128K 上下文的文档问答。若用滑动窗口注意力，KV 怎么处理？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>把历史 KV 全部压成一个向量</td>
+<td>错误</td>
+<td>该选项的表述不成立：不是压成一个向量。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>把每个 KV 量化成 INT4 来省显存</td>
+<td>错误</td>
+<td>该选项的表述不成立：量化是另一手段。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>按稀疏注意力随机丢掉一部分 KV</td>
+<td>错误</td>
+<td>滑动窗口不是随机丢 KV。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>只保留最近一段 token 的 KV，更早的 KV 丢掉</td>
+<td>正确</td>
+<td>窗口外 KV 丢弃。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5466-q08"><a href="../papers/P5466.html#P5466-q08">P5466-q08</a>（2026-09-18，单选 6 分）</h3>
+<blockquote>
+<p>Transformer 推理引入 KV Cache，主要是为了</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>减少模型参数量</td>
+<td>错误</td>
+<td>KV Cache 不减少模型参数。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>缓存已生成 token 的 K、V，避免逐步重算</td>
+<td>正确</td>
+<td>缓存历史 K/V，避免每步重算。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>在训练阶段加快收敛</td>
+<td>错误</td>
+<td>KV Cache 用于推理，不加快训练收敛。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>专门增强长序列建模能力</td>
+<td>错误</td>
+<td>它不是为增强长序列建模，而是省重复计算。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5424-q11"><a href="../papers/P5424.html#P5424-q11">P5424-q11</a>（2026-09-11，单选 6 分）</h3>
+<blockquote>
+<p>Decoder-only 模型单步生成时，启用 KV cache 后该步 attention 的主计算量近似为（忽略常数项）：</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>，与当前上下文长度无关</td>
+<td>错误</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span> 与上下文无关，不对。</td>
+</tr>
+<tr>
+<td>B</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">d</span><span class="mclose">)</span></span></span></span></td>
+<td>错误</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mop">lo<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">d</span><span class="mclose">)</span></span></span></span> 不是注意力复杂度。</td>
+</tr>
+<tr>
+<td>C</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">d</span><span class="mclose">)</span></span></span></span>，其中 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 为当前上下文长度</td>
+<td>错误</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord mathnormal">d</span><span class="mclose">)</span></span></span></span> 是训练/无缓存全量注意力。</td>
+</tr>
+<tr>
+<td>D</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">d</span><span class="mclose">)</span></span></span></span>，仅新 token 的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">Q</span></span></span></span> 与已缓存的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> 交互</td>
+<td>正确</td>
+<td>单步只与新 token 的 Q 和缓存交互，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mord mathnormal">d</span><span class="mclose">)</span></span></span></span>。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5410-q03"><a href="../papers/P5410.html#P5410-q03">P5410-q03</a>（2026-09-09，单选 6 分）</h3>
+<blockquote>
+<p>某单头注意力网络共 N 层，隐藏维度为 d，当前上下文长度为 t，数值以 FP16 存放。单个 token 的 KV Cache 显存占用是？</p>
+<p>公式版：某单头注意力网络共 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 层，隐藏维度为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span>，当前上下文长度为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span>，数值以 FP16 存放。单个 token 的 KV Cache 显存占用是？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">d</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6984em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span> 字节</td>
+<td>错误</td>
+<td>多乘了上下文长度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span>，那是整段而非单 token。</td>
+</tr>
+<tr>
+<td>B</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">4</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">d</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span> 字节</td>
+<td>错误</td>
+<td>系数 4 把 K/V 与字节数重复计算了一次。</td>
+</tr>
+<tr>
+<td>C</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">d</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span> 字节</td>
+<td>正确</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span>（K,V）<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">×</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">d</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span> 字节 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.3669em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord">4</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mord mathnormal">d</span></span></span></span>。</td>
+</tr>
+<tr>
+<td>D</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">d</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span> 字节</td>
+<td>错误</td>
+<td>漏掉了层数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span>。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
+</ul>
+<h2 id="s11">11. 自测</h2>
+<ol>
+<li>
+<p>32 层、8 个 KV 头、头维 128、4096 长度、FP16，KV 多大？</p>
+<details><summary>答案</summary><div class="details-body"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">32</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">8</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">128</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">4096</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.537</span></span></span></span>GB。</div></details>
+</li>
+<li>
+<p>为什么训练不用 KV Cache？</p>
+<details><summary>答案</summary><div class="details-body">训练并行处理整段序列，不需要自回归地复用历史。</div></details>
+</li>
+<li>
+<p>KV Cache 与并发的关系？</p>
+<details><summary>答案</summary><div class="details-body">每个请求一份，缓存随并发线性增长。</div></details>
+</li>
+</ol>
+</article>
+</div>
+<nav class="pager">
+  <a class="prev" href="inference-memory.html">← 推理显存构成与峰值估算</a>
+  <a class="next" href="agent-basics.html">LLM Agent：ReAct、规划与工具调用 →</a>
+</nav>
+</main>
+<footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
+<script src="../../assets/app.js"></script>
+
+
+</body>
+</html>

@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型量化：INT8、INT4 与 PTQ/QAT · AI 学习站</title>
+<meta name="description" content="量化把浮点权重/激活映射到低位整数（INT8/INT4），用 scale（和 zero-point）做仿射变换，推理时再反量化或用整数核计算。最直接的收益是权重体积和显存占用按…">
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-root="../../">
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../../index.html">AI 学习站</a>
+    <nav class="sections"><a href="../../q1/index.html" class="on">机考知识卡</a><a href="../../ai-apps/index.html">AI 应用</a></nav>
+    <form class="search-box" action="../../search.html" method="get" role="search">
+      <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
+    </form>
+  </div>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+</header>
+<main class="wrap">
+
+<nav class="crumbs"><a href="../index.html">机考知识卡</a> › <a href="../category/llm-engineering.html">大模型与工程</a></nav>
+<h1 class="card-title">模型量化：INT8、INT4 与 PTQ/QAT</h1>
+<div class="card-meta">
+  <span class="pill">大模型与工程</span>
+  <span class="count">考过 <b>14</b> 次</span>
+  <a class="tag" href="../../search.html?q=%E9%87%8F%E5%8C%96">量化</a><a class="tag" href="../../search.html?q=INT8">INT8</a><a class="tag" href="../../search.html?q=INT4">INT4</a><a class="tag" href="../../search.html?q=%E5%AF%B9%E7%A7%B0%E9%87%8F%E5%8C%96">对称量化</a><a class="tag" href="../../search.html?q=%E9%9D%9E%E5%AF%B9%E7%A7%B0%E9%87%8F%E5%8C%96">非对称量化</a><a class="tag" href="../../search.html?q=PTQ">PTQ</a><a class="tag" href="../../search.html?q=QAT">QAT</a>
+</div>
+<div class="card-layout">
+  <aside class="toc"><details open><summary>目录</summary><ol><li><a href="#s1">一句话结论</a></li><li><a href="#s2">图像化理解</a></li><li><a href="#s3">它解决什么问题、用在哪类问题上</a></li><li><a href="#s4">为什么要用它</a></li><li><a href="#s5">核心公式与计算</a></li><li><a href="#s6">关键性质</a></li><li><a href="#s7">常见错误说法</a></li><li><a href="#s8">常见考法与变式</a></li><li><a href="#s9">延伸问题</a></li><li><a href="#s10">本卡覆盖的真题</a></li><li><a href="#s11">自测</a></li></ol></details></aside>
+  <article class="md"><h2 id="s1">1. 一句话结论</h2>
+<p>量化把浮点权重/激活映射到低位整数（INT8/INT4），用 scale（和 zero-point）做仿射变换，推理时再反量化或用整数核计算。最直接的收益是权重体积和显存占用按位宽比例下降、带宽压力减小；代价是精度损失，尤其是离群值多的模型。PTQ 训练后直接量化，QAT 在训练中模拟量化误差，精度更好但成本高。</p>
+<h2 id="s2">2. 图像化理解</h2>
+<p><img src="assets/quantization/fig1-sizes.svg" alt="7B 模型不同精度的权重体积" loading="lazy"></p>
+<p>读图要点：</p>
+<ul>
+<li>FP16 每参数 2 字节，7B 约 14GB；INT8 每参数 1 字节，约 7GB；INT4 半字节，约 3.5GB。</li>
+<li>体积与位宽成正比：位宽减半，体积减半；这是端侧部署最直接的收益。</li>
+<li>量化不只省存储，还减少 HBM 带宽压力，decode 阶段（访存受限）受益明显。</li>
+<li>INT4 不是简单截断：要有 scale/zero-point，把整数反映射回浮点范围。</li>
+</ul>
+<h2 id="s3">3. 它解决什么问题、用在哪类问题上</h2>
+<ul>
+<li><strong>端侧部署</strong>：手机/边缘设备内存小，INT4 让 7B 模型能塞进 4~8GB。</li>
+<li><strong>推理吞吐</strong>：低位宽减少带宽和 Tensor Core 计算量，INT8 通常比 FP16 快。</li>
+<li><strong>大模型服务</strong>：权重、KV Cache 量化，降低单卡显存、提高并发。</li>
+<li><strong>不适用</strong>：对数值范围极敏感的模型/算子（softmax、LayerNorm）通常保留 FP16/FP32；训练通常不用纯 INT。</li>
+</ul>
+<h2 id="s4">4. 为什么要用它</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>做法</th>
+<th>收益</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>量化</td>
+<td>降位宽</td>
+<td>体积/带宽按比例降，硬件支持好</td>
+<td>精度损失，需校准</td>
+</tr>
+<tr>
+<td>剪枝</td>
+<td>去权重/结构</td>
+<td>稀疏/稀疏核加速</td>
+<td>非结构化稀疏硬件难加速</td>
+</tr>
+<tr>
+<td>蒸馏</td>
+<td>小模型学大模型</td>
+<td>参数少、速度快</td>
+<td>需要训练，容量受限</td>
+</tr>
+<tr>
+<td>低秩分解</td>
+<td>分解权重</td>
+<td>压缩</td>
+<td>精度/实现复杂</td>
+</tr>
+</tbody>
+</table></div>
+<p>量化是「改数据类型」而不是「改结构」，与硬件整数核配合最好，落地最广。</p>
+<h2 id="s5">5. 核心公式与计算</h2>
+<p>仿射量化：</p>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.836em;vertical-align:-0.686em;"></span><span class="mord"><span class="mord mathrm">round</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size2">(</span></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1076em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">x</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size2">)</span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">x</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">^</span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">s</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mclose">)</span></span></span></span></span></div>
+<p>对称量化（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>）：</p>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:2.1963em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7751em;"><span style="top:-2.989em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">b</span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mop">max</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∣</span><span class="mord mathnormal">x</span><span class="mord">∣</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></div>
+<p>非对称量化：</p>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:2.0297em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.2603em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7751em;"><span style="top:-2.989em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">b</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">i</span><span class="mtight">n</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.836em;vertical-align:-0.686em;"></span><span class="mord"><span class="mord mathrm">round</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size2">(</span></span><span class="mord">−</span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1076em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">s</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">i</span><span class="mtight">n</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size2">)</span></span></span></span></span></span></span></div>
+<p><strong>手算例子</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5782em;vertical-align:-0.0391em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">−</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">3</span><span class="mclose">]</span></span></span></span>，8 bit（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">8</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">255</span></span></span></span>）。</p>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">−</span><span class="mord">1</span><span class="mclose">))</span><span class="mord">/255</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.015686</span></span></span></span>。</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathrm">round</span></span><span class="mopen">(</span><span class="mord">1/0.015686</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">64</span></span></span></span>。</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1.5</span></span></span></span>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathrm">round</span></span><span class="mopen">(</span><span class="mord">1.5/0.015686</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">64</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">96</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">64</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">160</span></span></span></span>。</li>
+<li>反量化：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">x</span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.2222em;"><span class="mord">^</span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">160</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">64</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.015686</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1.506</span></span></span></span>，误差 0.006。</li>
+</ul>
+<h2 id="s6">6. 关键性质</h2>
+<ol>
+<li><strong>体积与位宽成正比</strong>：FP16→INT8 减半，→INT4 再减半。</li>
+<li><strong>对称 vs 非对称</strong>：对称零点是 0，适合权重；非对称能覆盖不关于 0 对称的激活。</li>
+<li><strong>粒度</strong>：per-tensor 简单但误差大，per-channel/per-group 更准，INT4 常用 group-wise。</li>
+<li><strong>PTQ vs QAT</strong>：PTQ 用校准数据统计范围，快；QAT 在训练中加伪量化，精度更好但贵。</li>
+<li><strong>离群值是大敌</strong>：少数极大值会拉大 scale，压缩有效分辨率；常用 clipping、AWQ、GPTQ、混合精度。</li>
+<li><strong>KV Cache 也可量化</strong>：INT8/FP8 KV 能显著降长上下文显存，但要注意精度。</li>
+<li><strong>反量化有开销</strong>：低位宽权重常需在 kernel 内反量化再乘，实际加速取决于硬件支持。</li>
+</ol>
+<h2 id="s7">7. 常见错误说法</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>错误说法</th>
+<th>为什么错</th>
+<th>正确说法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>量化一定会提升精度</td>
+<td>量化是有损压缩，通常略降精度</td>
+<td>量化省显存/带宽，精度可能下降</td>
+</tr>
+<tr>
+<td>INT4 就是把浮点数截断</td>
+<td>需要 scale/zero-point 做仿射映射</td>
+<td>量化是仿射变换 + 舍入</td>
+</tr>
+<tr>
+<td>量化能消除 KV Cache</td>
+<td>KV Cache 是另一块，需单独量化</td>
+<td>权重和 KV 要分别处理</td>
+</tr>
+<tr>
+<td>对称量化适合所有激活</td>
+<td>激活常不关于 0 对称</td>
+<td>非对称量化更适合激活</td>
+</tr>
+<tr>
+<td>PTQ 一定比 QAT 精度高</td>
+<td>QAT 模拟量化误差，通常更好</td>
+<td>QAT 精度更好但成本高</td>
+</tr>
+<tr>
+<td>位宽越低越好</td>
+<td>太低精度损失大，可能不可用</td>
+<td>按任务/硬件选位宽</td>
+</tr>
+<tr>
+<td>量化后推理一定更快</td>
+<td>取决于硬件整数核与反量化开销</td>
+<td>端侧/支持 INT8 的硬件收益明显</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s8">8. 常见考法与变式</h2>
+<ul>
+<li><strong>体积计算</strong>：给参数量、位宽，算权重占用。</li>
+<li><strong>量化公式</strong>：给范围/位宽，算 scale、zero-point、反量化值。</li>
+<li><strong>对称/非对称</strong>：问哪个适合权重、哪个适合激活。</li>
+<li><strong>PTQ/QAT</strong>：问流程、校准数据、精度差异。</li>
+<li><strong>离群值</strong>：问为什么 INT4 难、如何缓解（GPTQ/AWQ/group-wise）。</li>
+<li><strong>KV 量化</strong>：问长上下文显存优化。</li>
+</ul>
+<h2 id="s9">9. 延伸问题</h2>
+<ol>
+<li>
+<p><strong>为什么权重适合对称量化，激活适合非对称？</strong>
+权重通常近似零均值、对称分布，零点设为 0 简单且不浪费范围；激活经过 ReLU/GELU 后往往非负或偏斜，非对称量化能覆盖真实范围，减少截断误差。</p>
+</li>
+<li>
+<p><strong>GPTQ 和 AWQ 的区别？</strong>
+GPTQ 用二阶信息（Hessian 近似）逐列量化并补偿误差，适合离线权重量化；AWQ 根据激活分布识别「重要通道」，对这些通道保留更高精度/缩放，推理时反量化。两者都针对 LLM 的离群值问题。</p>
+</li>
+<li>
+<p><strong>为什么 INT4 比 INT8 难？</strong>
+4 bit 只有 16 个离散值，离群值会严重压缩有效分辨率；需要 group-wise scale、混合精度、旋转/缩放等技术。INT4 通常只量化权重，激活仍用 FP16/INT8。</p>
+</li>
+<li>
+<p><strong>量化误差怎么评估？</strong>
+看困惑度、下游任务准确率、生成质量、长尾/离群样本；还要看不同 batch/序列长度下的稳定性。离线指标好不代表线上好，要 AB/人工抽检。</p>
+</li>
+<li>
+<p><strong>QAT 的伪量化怎么工作？</strong>
+前向用「量化→反量化」模拟低位宽误差，反向用直通估计（STE）把梯度传过舍入操作；训练中学习 scale/clip 参数，让模型适应量化噪声。</p>
+</li>
+<li>
+<p><strong>量化与蒸馏能结合吗？</strong>
+可以：先用蒸馏训练一个小模型，再量化；或量化感知训练时用教师模型指导。两者作用不同（容量 vs 位宽），结合能进一步压缩。</p>
+</li>
+</ol>
+<h2 id="s10">10. 本卡覆盖的真题</h2>
+<p>按子主题索引（题号）：</p>
+<ul>
+<li><strong>计算与推导</strong>：P7221-q04、P124-q20、P5945-q07、P116-q01、P108-q04、P5611-q08、P5611-q09、P5336-q07</li>
+<li><strong>工程与实践</strong>：P136-q03、P5915-q03、P5611-q06、P96-q15、P110-q14、P5424-q07</li>
+</ul>
+<h3 id="P136-q03"><a href="../papers/P136.html#P136-q03">P136-q03</a>（2026-11-19，单选 6 分）</h3>
+<blockquote>
+<p>把手机端侧 7B 对话模型的权重做 INT8 量化后，最先能直接观察到的收益是？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>模型精度必然小幅提升</td>
+<td>错误</td>
+<td>量化通常带来轻微精度损失，不会必然提升精度。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>权重文件的体积与加载后的内存占用下降</td>
+<td>正确</td>
+<td>权重位宽减半，文件体积和常驻内存同步下降。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>KV Cache 的开销被完全消除</td>
+<td>错误</td>
+<td>KV Cache 是另一块存储，权重 INT8 不会消除它。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>冷启动加载时间不再出现</td>
+<td>错误</td>
+<td>冷启动仍要加载/初始化，只是数据量变小。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P7221-q04"><a href="../papers/P7221.html#P7221-q04">P7221-q04</a>（2026-11-06，单选 6 分）</h3>
+<blockquote>
+<p>对大模型权重做低精度量化时，设量化误差 E 在 [−Δ/2,Δ/2] 上服从均匀分布，Δ 为量化步长。则 P(∣E∣&gt;Δ/3) 与 D(E) 分别是?</p>
+<p>公式版：对大模型权重做低精度量化时，设量化误差 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span></span></span></span> 在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">−</span><span class="mord">Δ/2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">Δ/2</span><span class="mclose">]</span></span></span></span> 上服从均匀分布，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord">Δ</span></span></span></span> 为量化步长。则 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mopen">(</span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Δ/3</span><span class="mclose">)</span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mclose">)</span></span></span></span> 分别是？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/3</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord">Δ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord">/12</span></span></span></span></td>
+<td>正确</td>
+<td>区间总长 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord">Δ</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∥</span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord">∥</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Δ/3</span></span></span></span> 的长度 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2Δ/3</span></span></span></span>，所以外面占 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/3</span></span></span></span>；方差 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord">Δ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord">/12</span></span></span></span>。</td>
+</tr>
+<tr>
+<td>B</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/3</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord">Δ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord">/4</span></span></span></span></td>
+<td>错误</td>
+<td>方差写成 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord">Δ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord">/4</span></span></span></span>，错。</td>
+</tr>
+<tr>
+<td>C</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/2</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord">Δ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord">/12</span></span></span></span></td>
+<td>错误</td>
+<td>概率 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/2</span></span></span></span> 错。</td>
+</tr>
+<tr>
+<td>D</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2/3</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord">Δ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord">/12</span></span></span></span></td>
+<td>错误</td>
+<td>概率 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2/3</span></span></span></span> 把内外弄反了。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P124-q20"><a href="../papers/P124.html#P124-q20">P124-q20</a>（2026-11-03，多选 12 分）</h3>
+<blockquote>
+<p>线性层 Y=XW，X∈RL×din​，W∈Rdin​×dout​。取 α∈Rdin​、αj​&gt;0，令 Y=(Xdiag(α)−1)(diag(α)W)=X~W~，其中 X~ij​=Xij​/αj​、W~jk​=αj​Wjk​。下列说法正确的是？</p>
+<p>公式版：线性层 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7224em;vertical-align:-0.0391em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8491em;"></span><span class="mord"><span class="mord mathbb">R</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">L</span><span class="mbin mtight">×</span><span class="mord mtight"><span class="mord mathnormal mtight">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3281em;"><span style="top:-2.357em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="katex-sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">in</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7224em;vertical-align:-0.0391em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8491em;"></span><span class="mord"><span class="mord mathbb">R</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3281em;"><span style="top:-2.357em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="katex-sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">in</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span><span class="mbin mtight">×</span><span class="mord mtight"><span class="mord mathnormal mtight">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2963em;"><span style="top:-2.357em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="katex-sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">o</span><span class="mord mathnormal mtight">u</span><span class="mord mathnormal mtight">t</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span>。取 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5782em;vertical-align:-0.0391em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8491em;"></span><span class="mord"><span class="mord mathbb">R</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3281em;"><span style="top:-2.357em;margin-left:0em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="katex-sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">in</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8252em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>，令 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">Y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mord"><span class="mord mathrm" style="margin-right:0.0139em;">diag</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span><span class="mclose">)</span><span class="mopen">(</span><span class="mord"><span class="mord mathrm" style="margin-right:0.0139em;">diag</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mclose">)</span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.9202em;"></span><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9202em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span><span style="top:-3.6023em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord">~</span></span></span></span></span></span></span><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9202em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span><span style="top:-3.6023em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">~</span></span></span></span></span></span></span></span></span></span>，其中 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.2063em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9202em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span><span style="top:-3.6023em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord">~</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">ij</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.0361em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">ij</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mord">/</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span>、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.2063em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9202em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span><span style="top:-3.6023em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">~</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span><span class="mord mathnormal mtight" style="margin-right:0.0315em;">k</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span>。下列说法正确的是？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>若 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span></span></span> 的通道 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0572em;">j</span></span></span></span> 有幅值远大于其它通道的离群值，取 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7167em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span> 为该通道的最大幅值，可把该通道压到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">−</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mclose">]</span></span></span></span> 附近，明显降低激活量化难度</td>
+<td>正确</td>
+<td>按通道最大幅值缩放可把离群通道压到 [-1,1]。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>该变换只对全连接层和卷积层成立，因为要求 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span> 通道维度相同，无法用于注意力的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">Q</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span> 投影</td>
+<td>错误</td>
+<td>对注意力 Q/K/V 线性投影同样适用。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>变换在浮点下严格等价，对任意 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8252em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.9202em;"></span><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9202em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span><span style="top:-3.6023em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord">~</span></span></span></span></span></span></span><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9202em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span><span style="top:-3.6023em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">~</span></span></span></span></span></span></span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span></span></span> 数值完全一致，不存在舍入误差</td>
+<td>错误</td>
+<td>浮点下仍有舍入误差，不是严格等价。</td>
+</tr>
+<tr>
+<td>D</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.9202em;"></span><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9202em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span><span style="top:-3.6023em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">~</span></span></span></span></span></span></span></span></span></span> 第 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.854em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0572em;">j</span></span></span></span> 行范数随 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7167em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span> 同比放大，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7167em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span> 取太大可能让权重需要更高位宽，实际要在激活易量化与权重量化之间折中</td>
+<td>正确</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.9202em;"></span><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9202em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span></span><span style="top:-3.6023em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.25em;"><span class="mord">~</span></span></span></span></span></span></span></span></span></span> 行范数随 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7167em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0037em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span> 放大，太大需要更高位宽。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：AD（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5945-q07"><a href="../papers/P5945.html#P5945-q07">P5945-q07</a>（2026-10-28，单选 6 分）</h3>
+<blockquote>
+<p>量化如何与推理实现配合，下面哪一句最准确？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>INT4 权重量化主要用来压缩权重，从而降低显存并缩短加载时间。部分 GPU 带有 INT4 张量核心，但累加精度和软件生态都受限，部署时通常先把权重反量化成 FP16 或 BF16，再做计算</td>
+<td>正确</td>
+<td>描述准确：权重压缩、INT4 张量核心受限、常反量化计算。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>融合算子时，反量化要单独做成一个 kernel，不能和矩阵乘写在一起，这样才精度稳、代码简单；合在一起会既损失精度又让实现变复杂</td>
+<td>错误</td>
+<td>反量化可以融合进 matmul kernel，分开做反而多一次访存。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>KV Cache 做成低比特后，只能靠加大 batch 或加长上下文间接抬高吞吐，单请求解码不会因此变快。解码本身算力吃紧、带宽并不紧，Cache 变小省下的访存对延迟没有帮助</td>
+<td>错误</td>
+<td>KV Cache 变小直接减少 decode 访存，能加快单请求。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>把激活量化到 INT8，主要是为了省显存；能不能加速，要看权重有没有一起量化。若只量化激活，计算前得先变回 FP16，用不上低精度乘加</td>
+<td>错误</td>
+<td>只量化激活也能用 INT8 计算，不是必须先变回 FP16。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P116-q01"><a href="../papers/P116.html#P116-q01">P116-q01</a>（2026-10-22，单选 6 分）</h3>
+<blockquote>
+<p>把端侧模型的权重量化成 INT8，最先能观察到的收益通常是？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>量化后精度一定提高</td>
+<td>错误</td>
+<td>量化通常略降精度，不会必然提升。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>KV Cache 开销被完全消掉</td>
+<td>错误</td>
+<td>KV Cache 是另一块，不会被权重 INT8 消除。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>权重占用的存储与推理内存下降</td>
+<td>正确</td>
+<td>每参数 2→1 字节，存储和常驻内存下降。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>冷启动现象不再出现</td>
+<td>错误</td>
+<td>冷启动仍要加载，只是数据量变小。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5915-q03"><a href="../papers/P5915.html#P5915-q03">P5915-q03</a>（2026-10-14，单选 6 分）</h3>
+<blockquote>
+<p>将模型权重从 BF16 量化为 INT8，主要压缩的是：</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>网络层数</td>
+<td>错误</td>
+<td>量化不改变网络层数。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>词表长度</td>
+<td>错误</td>
+<td>量化不改变词表长度。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>单个权重所占的比特数</td>
+<td>正确</td>
+<td>每个权重的比特数从 16 降到 8。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>注意力头数</td>
+<td>错误</td>
+<td>量化不改变注意力头数。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P108-q04"><a href="../papers/P108.html#P108-q04">P108-q04</a>（2026-10-13，单选 6 分）</h3>
+<blockquote>
+<p>把神经网络权重量化到低比特整数，主要目的是</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>减少存储并降低整数运算开销</td>
+<td>正确</td>
+<td>位宽降低，存储/带宽/整数算力受益。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>增加模型参数量</td>
+<td>错误</td>
+<td>量化不改变模型参数量。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>把分类问题改成回归问题</td>
+<td>错误</td>
+<td>量化不改变任务类型。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>去掉损失函数</td>
+<td>错误</td>
+<td>量化后仍需要损失函数训练。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5611-q06"><a href="../papers/P5611.html#P5611-q06">P5611-q06</a>（2026-10-10，单选 6 分）</h3>
+<blockquote>
+<p>端侧部署把权重量化成 INT8，最直接的收益是什么？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>权重存储和推理时的内存占用下降</td>
+<td>正确</td>
+<td>权重位宽减半，存储/内存下降。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>量化之后精度一定上升</td>
+<td>错误</td>
+<td>量化通常略降精度而非上升。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>KV Cache 的开销被全部去掉</td>
+<td>错误</td>
+<td>该选项的表述不成立：KV 是另一块。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>冷启动不再发生</td>
+<td>错误</td>
+<td>该选项的表述不成立：冷启动仍要加载。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5611-q08"><a href="../papers/P5611.html#P5611-q08">P5611-q08</a>（2026-10-10，单选 6 分）</h3>
+<blockquote>
+<p>相对训练后量化（PTQ），量化感知训练（QAT）主要多出的代价是什么？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>得到的精度通常更差</td>
+<td>错误</td>
+<td>QAT 精度通常更好。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>模型体积会变大</td>
+<td>错误</td>
+<td>该选项的表述不成立：体积不一定变大。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>训练时要模拟量化误差，计算开销明显更高</td>
+<td>正确</td>
+<td>训练时加伪量化，成本高。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>得到的模型不能在 GPU 上推理</td>
+<td>错误</td>
+<td>量化模型可在 GPU 推理。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5611-q09"><a href="../papers/P5611.html#P5611-q09">P5611-q09</a>（2026-10-10，单选 6 分）</h3>
+<blockquote>
+<p>一个 12B 参数模型只对权重做 INT4 量化，权重大约占多少显存？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>48 GB</td>
+<td>错误</td>
+<td>48GB 是 FP32。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>24 GB</td>
+<td>错误</td>
+<td>24GB 是 FP16。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>12 GB</td>
+<td>错误</td>
+<td>12GB 是 INT8。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>6 GB</td>
+<td>正确</td>
+<td>INT4 半字节，6GB。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P96-q15"><a href="../papers/P96.html#P96-q15">P96-q15</a>（2026-09-22，单选 6 分）</h3>
+<blockquote>
+<p>把权重从 BF16 量化到 INT8，主要减小的是</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>词表大小</td>
+<td>错误</td>
+<td>量化不改变词表大小。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>层数</td>
+<td>错误</td>
+<td>量化不改变网络层数。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>注意力头数</td>
+<td>错误</td>
+<td>量化不改变注意力头数。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>每个权重占用的比特数</td>
+<td>正确</td>
+<td>该选项的表述成立：位宽 16→8。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P110-q14"><a href="../papers/P110.html#P110-q14">P110-q14</a>（2026-10-20，单选 6 分）</h3>
+<blockquote>
+<p>把权重从 FP16 量化到 INT4，主要压缩的是？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>注意力头的个数</td>
+<td>错误</td>
+<td>量化不改变注意力头数量。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>网络的层数</td>
+<td>错误</td>
+<td>量化不改变网络层数。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>词表长度</td>
+<td>错误</td>
+<td>量化不改变词表长度。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>每个权重占的比特数</td>
+<td>正确</td>
+<td>每个权重从 16 位降到 4 位。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5424-q07"><a href="../papers/P5424.html#P5424-q07">P5424-q07</a>（2026-09-11，单选 6 分）</h3>
+<blockquote>
+<p>把大模型权重做 INT4 量化后部署到端侧，最直接的收益是什么？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>权重占用的存储和运行内存都会下降</td>
+<td>正确</td>
+<td>位宽从 16/32 降到 4，权重内存下降。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>模型精度必然提高</td>
+<td>错误</td>
+<td>量化通常带来精度损失，不会必然提高。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>KV Cache 从此不再占显存</td>
+<td>错误</td>
+<td>KV Cache 与权重量化是两回事。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>冷启动问题被彻底消除</td>
+<td>错误</td>
+<td>该选项的表述不成立：量化不解决冷启动。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5336-q07"><a href="../papers/P5336.html#P5336-q07">P5336-q07</a>（2026-09-02，单选 6 分）</h3>
+<blockquote>
+<p>与对称量化相比，非对称量化多引入了一个参数，用来覆盖不关于零点对称的数值范围，这个参数是？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>每层的激活函数 σ</td>
+<td>错误</td>
+<td>激活函数不是量化参数。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>缩放因子 S</td>
+<td>错误</td>
+<td>缩放因子 S 两种量化都有。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>权重矩阵 W</td>
+<td>错误</td>
+<td>权重矩阵是被量化对象。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>偏移量 Z</td>
+<td>正确</td>
+<td>零点 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">Z</span></span></span></span> 覆盖非对称范围。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
+</ul>
+<h2 id="s11">11. 自测</h2>
+<ol>
+<li>
+<p>13B 模型 INT8 权重占多少？INT4 呢？</p>
+<details><summary>答案</summary><div class="details-body">INT8 约 13GB；INT4 约 6.5GB。</div></details>
+</li>
+<li>
+<p><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5782em;vertical-align:-0.0391em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2</span><span class="mclose">]</span></span></span></span>，4 bit，非对称量化，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span> 和 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span></span></span></span> 是多少？</p>
+<details><summary>答案</summary><div class="details-body"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2/15</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.1333</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>。</div></details>
+</li>
+<li>
+<p>为什么量化对 decode 阶段帮助大？</p>
+<details><summary>答案</summary><div class="details-body">decode 是访存受限，权重位宽减半直接减少 HBM 读取量，提高每 token 速度。</div></details>
+</li>
+</ol>
+</article>
+</div>
+<nav class="pager">
+  <a class="prev" href="rlhf-policy-optimization.html">← RLHF 策略优化：PPO、GRPO 与 GSPO</a>
+  <a class="next" href="tensor-parallel.html">张量并行（Tensor Parallel） →</a>
+</nav>
+</main>
+<footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
+<script src="../../assets/app.js"></script>
+
+
+</body>
+</html>

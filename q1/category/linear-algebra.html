@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>线性代数 · AI 学习站</title>
+<meta name="description" content="个人 AI 学习笔记：华为 AI 方向机考知识卡与 AI 应用项目。">
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-root="../../">
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../../index.html">AI 学习站</a>
+    <nav class="sections"><a href="../../q1/index.html" class="on">机考知识卡</a><a href="../../ai-apps/index.html">AI 应用</a></nav>
+    <form class="search-box" action="../../search.html" method="get" role="search">
+      <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
+    </form>
+  </div>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+</header>
+<main class="wrap">
+<nav class="crumbs"><a href="../index.html">机考知识卡</a> › <a href="index.html">分类</a></nav>
+<h1>线性代数</h1><p class="muted">12 张卡，按考过的次数排序。</p>
+<ul class="card-grid"><li class="tile"><a href="../cards/matrix-multiplication.html">
+    <b>矩阵乘法：形状、计算与性质</b><span class="count">考过 16 次</span>
+    <span class="desc">A\in\mathbb{R}^{m\times k} 乘 B\in\mathbb{R}^{k\times n}，内维 k 必须相等，结果是 m\times n；C_{ij} 是…</span></a></li><li class="tile"><a href="../cards/vector-similarity.html">
+    <b>向量相似度：点积、余弦与距离</b><span class="count">考过 13 次</span>
+    <span class="desc">点积 x^{\top}y=\|x\|\|y\|\cos\theta 同时包含方向与长度；余弦相似度除掉两个模长，只保留方向，取值 [-1,1]；欧氏距离看两点之间的直线距离，曼…</span></a></li><li class="tile"><a href="../cards/svd.html">
+    <b>奇异值分解（SVD）</b><span class="count">考过 7 次</span>
+    <span class="desc">任意一个 m\times n 实矩阵都能写成 A=U\Sigma V^{\top}：先用正交矩阵 V^{\top} 旋转输入空间，用对角矩阵 \Sigma 沿一组正交方向伸缩，…</span></a></li><li class="tile"><a href="../cards/determinant-properties.html">
+    <b>行列式与伴随矩阵的性质</b><span class="count">考过 7 次</span>
+    <span class="desc">行列式是线性变换对「体积」的缩放因子：|\det A| 是单位立方体映射后的体积，符号表示定向是否翻转。\det A=0 等价于矩阵奇异/不可逆。常用性质：\det(AB)=\…</span></a></li><li class="tile"><a href="../cards/rank-nullity.html">
+    <b>秩-零空间定理与四个基本子空间</b><span class="count">考过 5 次</span>
+    <span class="desc">对 m\times n 矩阵 A，秩-零空间定理说 \mathrm{rank}(A)+\dim N(A)=n：A 把 n 维输入空间分成「被压成 0 的零空间」和「映射到像空间…</span></a></li><li class="tile"><a href="../cards/vector-space-basis.html">
+    <b>线性无关、张成与基</b><span class="count">考过 4 次</span>
+    <span class="desc">一组向量是这个空间的基，当且仅当它线性无关（没有冗余）且能张成整个空间（每个向量都能写成它们的线性组合）。基不要求正交、不要求单位长度，也不要求恰好是「任取 n 个」；n 维空…</span></a></li><li class="tile"><a href="../cards/matrix-equivalence.html">
+    <b>矩阵等价与 PAQ 对角化</b><span class="count">考过 2 次</span>
+    <span class="desc">若存在可逆矩阵 P,Q 使 PAQ 为对角矩阵，则 A 与那个对角矩阵「等价」。初等行变换（左乘 P）和列变换（右乘 Q）不改变秩，所以对角矩阵的非零对角元个数就是 \math…</span></a></li><li class="tile"><a href="../cards/matrix-decompositions.html">
+    <b>矩阵分解：LU、QR、Cholesky、特征与 SVD</b><span class="count">考过 2 次</span>
+    <span class="desc">不同分解对应不同矩阵条件与用途：LU 把方阵拆成下/上三角（解方程），QR 把任意矩阵拆成正交×上三角（最小二乘），Cholesky 把对称正定矩阵拆成 LL^{\top}（高…</span></a></li><li class="tile"><a href="../cards/eigenvalues-eigenvectors.html">
+    <b>特征值与特征向量</b><span class="count">考过 2 次</span>
+    <span class="desc">若 Av=\lambda v（v\ne0），则 v 是 A 的特征向量、\lambda 是对应特征值。特征向量是被 A 作用后方向不变的向量，\lambda 是伸缩倍数。A 奇…</span></a></li><li class="tile"><a href="../cards/tensor-basics.html">
+    <b>张量的基本概念：阶、形状与索引</b><span class="count">考过 2 次</span>
+    <span class="desc">张量的「阶」（order/rank）就是定位一个元素需要几个索引：标量 0 个、向量 1 个、矩阵 2 个、三阶张量 3 个。形状是每个索引的取值范围，元素总数是各维大小的乘积…</span></a></li><li class="tile"><a href="../cards/matrix-inverse.html">
+    <b>逆矩阵</b><span class="count">考过 1 次</span>
+    <span class="desc">方阵 A 可逆当且仅当 \det A\ne0（等价于满秩、列向量线性无关）。逆矩阵满足 AA^{-1}=A^{-1}A=I，可用来解 Ax=b：x=A^{-1}b。二阶有闭式公…</span></a></li><li class="tile"><a href="../cards/qr-householder.html">
+    <b>Householder 反射与 QR 分解</b><span class="count">考过 1 次</span>
+    <span class="desc">Householder 矩阵 H=I-2vv^{\top}（v 是单位向量）把向量关于与 v 垂直的超平面做镜像：长度不变、方向翻转。它对称、正交、行列式为 -1、满足 H^2…</span></a></li></ul>
+</main>
+<footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
+<script src="../../assets/app.js"></script>
+
+
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型评估 · AI 学习站</title>
+<meta name="description" content="个人 AI 学习笔记：华为 AI 方向机考知识卡与 AI 应用项目。">
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-root="../../">
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../../index.html">AI 学习站</a>
+    <nav class="sections"><a href="../../q1/index.html" class="on">机考知识卡</a><a href="../../ai-apps/index.html">AI 应用</a></nav>
+    <form class="search-box" action="../../search.html" method="get" role="search">
+      <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
+    </form>
+  </div>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+</header>
+<main class="wrap">
+<nav class="crumbs"><a href="../index.html">机考知识卡</a> › <a href="index.html">分类</a></nav>
+<h1>模型评估</h1><p class="muted">8 张卡，按考过的次数排序。</p>
+<ul class="card-grid"><li class="tile"><a href="../cards/classification-metrics.html">
+    <b>分类指标：混淆矩阵、Precision、Recall 与 F1</b><span class="count">考过 18 次</span>
+    <span class="desc">二分类的所有指标都从混淆矩阵的四个数 TP,FP,FN,TN 里长出来：Precision 关心「判为正的里有多少是真的」，Recall 关心「真的正例里抓到了多少」，F1 是…</span></a></li><li class="tile"><a href="../cards/roc-auc.html">
+    <b>ROC 曲线与 AUC</b><span class="count">考过 6 次</span>
+    <span class="desc">ROC 曲线把「分类阈值从高扫到低」时的 (FPR, TPR) 连成一条线，用来评价一个会打分的二分类模型；曲线下面积 AUC 等于「随机抽一个正样本和一个负样本，模型给正样本…</span></a></li><li class="tile"><a href="../cards/llm-evaluation.html">
+    <b>大模型评测：基准、指标与污染</b><span class="count">考过 2 次</span>
+    <span class="desc">大模型评测要按任务选指标：有唯一答案的选择/数学题用准确率/精确匹配；开放生成用 LLM-as-judge、人工评估或任务指标（BLEU/ROUGE 相关性弱）；语言建模看困惑…</span></a></li><li class="tile"><a href="../cards/cross-validation.html">
+    <b>交叉验证</b><span class="count">考过 2 次</span>
+    <span class="desc">交叉验证把数据切成 K 份，轮流用 K−1 份训练、1 份验证，得到 K 个验证误差再平均。它不增加数据、不缩短训练时间，作用是用同一批数据更稳地估计泛化误差，从而做模型选择和…</span></a></li><li class="tile"><a href="../cards/benchmark-contamination.html">
+    <b>评测集污染（Benchmark Contamination）</b><span class="count">考过 2 次</span>
+    <span class="desc">评测集污染是指模型在训练、微调或评测 prompt 中直接或间接见过测试题，导致分数虚高、不能反映真实泛化。常见来源：预训练语料包含公开题库、SFT/偏好数据混入原题或答案、把…</span></a></li><li class="tile"><a href="../cards/llm-as-judge.html">
+    <b>LLM-as-a-Judge 自动评估</b><span class="count">考过 2 次</span>
+    <span class="desc">LLM-as-a-Judge 用强模型按评分标准给另一个模型的输出打分或做 A/B 比较，成本低、可扩展，适合开放生成评估。但它有位置偏差、长度/格式偏好、自我偏好、尺度漂移等…</span></a></li><li class="tile"><a href="../cards/r-squared.html">
+    <b>决定系数 R²</b><span class="count">考过 1 次</span>
+    <span class="desc">R^2=1-\frac{SSE}{SST}=\frac{SSR}{SST}，衡量回归模型解释了多少总变异。SST=\sum(y_i-\bar y)^2 是相对均值基线的总平方和…</span></a></li><li class="tile"><a href="../cards/pr-curve.html">
+    <b>PR 曲线与不平衡分类</b><span class="count">考过 1 次</span>
+    <span class="desc">PR 曲线以 Recall 为横轴、Precision 为纵轴，遍历所有阈值，展示「抓回正例」与「判正可信度」的权衡；曲线下面积 AP 综合了两者。正类极稀少时，ROC 的 F…</span></a></li></ul>
+</main>
+<footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
+<script src="../../assets/app.js"></script>
+
+
+</body>
+</html>

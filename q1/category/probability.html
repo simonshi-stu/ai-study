@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>概率统计 · AI 学习站</title>
+<meta name="description" content="个人 AI 学习笔记：华为 AI 方向机考知识卡与 AI 应用项目。">
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-root="../../">
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../../index.html">AI 学习站</a>
+    <nav class="sections"><a href="../../q1/index.html" class="on">机考知识卡</a><a href="../../ai-apps/index.html">AI 应用</a></nav>
+    <form class="search-box" action="../../search.html" method="get" role="search">
+      <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
+    </form>
+  </div>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+</header>
+<main class="wrap">
+<nav class="crumbs"><a href="../index.html">机考知识卡</a> › <a href="index.html">分类</a></nav>
+<h1>概率统计</h1><p class="muted">18 张卡，按考过的次数排序。</p>
+<ul class="card-grid"><li class="tile"><a href="../cards/maximum-likelihood.html">
+    <b>最大似然估计（MLE）</b><span class="count">考过 16 次</span>
+    <span class="desc">最大似然估计选一个参数 \hat\theta，使「在这组参数下观察到当前样本」的概率（似然）最大。它只看数据、不需要先验；通常对似然取对数再求导，令导数为 0。MLE 具有相合…</span></a></li><li class="tile"><a href="../cards/bayes-theorem.html">
+    <b>贝叶斯定理与后验概率</b><span class="count">考过 10 次</span>
+    <span class="desc">贝叶斯定理把「先验」和「证据」合成「后验」：P(H\mid E)=\frac{P(E\mid H)P(H)}{P(E)}。它回答的是「看到证据后，假设成立的概率该更新到多少」。…</span></a></li><li class="tile"><a href="../cards/correlation-coefficient.html">
+    <b>皮尔逊相关系数</b><span class="count">考过 10 次</span>
+    <span class="desc">皮尔逊相关系数 r 是协方差除以两个标准差，衡量两个变量线性关系的方向与强度，取值 [-1,1]。|r| 越接近 1 越贴近一条直线，符号表示正负；但 r=0 只说明没有线性关…</span></a></li><li class="tile"><a href="../cards/descriptive-statistics.html">
+    <b>描述统计：中心位置与离散程度</b><span class="count">考过 9 次</span>
+    <span class="desc">描述一组数据要回答两件事：中心在哪（均值、中位数、众数）和有多散（方差、标准差、极差、四分位距）。均值对极端值敏感，中位数稳健；标准差与数据同量纲，方差是平方量纲；箱线图用四分…</span></a></li><li class="tile"><a href="../cards/expectation-variance.html">
+    <b>期望与方差的性质</b><span class="count">考过 9 次</span>
+    <span class="desc">期望是线性的：E[aX+bY+c]=aE[X]+bE[Y]+c，不需要独立。方差不是线性的：\mathrm{Var}(aX+b)=a^2\mathrm{Var}(X)，常数平移…</span></a></li><li class="tile"><a href="../cards/conditional-probability.html">
+    <b>条件概率、全概率与条件独立</b><span class="count">考过 9 次</span>
+    <span class="desc">条件概率 P(A\mid B)=P(A\cap B)/P(B) 把样本空间限制到 B 内重新归一化。由它推出乘法公式、全概率公式和贝叶斯公式。条件独立 P(A\cap C\mi…</span></a></li><li class="tile"><a href="../cards/common-distributions.html">
+    <b>常见概率分布对比</b><span class="count">考过 4 次</span>
+    <span class="desc">伯努利是单次 0/1；二项是 n 次伯努利成功数；泊松是稀有事件计数（二项极限）；几何是首次成功所需次数；指数是泊松过程的到达间隔；正态是连续钟形分布。指数与几何都有无记忆性；…</span></a></li><li class="tile"><a href="../cards/poisson-distribution.html">
+    <b>泊松分布</b><span class="count">考过 3 次</span>
+    <span class="desc">泊松分布描述「固定时间/空间内随机事件发生的次数」：P(X=k)=\frac{\lambda^k e^{-\lambda}}{k!}，k=0,1,2,\dots。它的均值与方差…</span></a></li><li class="tile"><a href="../cards/normal-distribution.html">
+    <b>正态分布与经验法则</b><span class="count">考过 3 次</span>
+    <span class="desc">正态分布 N(\mu,\sigma^2) 的密度是以 \mu 为峰、\sigma 为宽度的钟形曲线。标准化 Z=(X-\mu)/\sigma 后查标准正态：P(\mu-\sig…</span></a></li><li class="tile"><a href="../cards/law-total-variance.html">
+    <b>全方差公式与条件期望</b><span class="count">考过 2 次</span>
+    <span class="desc">全方差公式把总方差拆成两块：\mathrm{Var}(Y)=E[\mathrm{Var}(Y\mid X)]+\mathrm{Var}(E[Y\mid X])。第一项是「组内方…</span></a></li><li class="tile"><a href="../cards/random-variable.html">
+    <b>随机变量：定义与分布</b><span class="count">考过 2 次</span>
+    <span class="desc">随机变量不是「取值不确定的数」，而是定义在概率空间上的可测函数 X:\Omega\to\mathbb{R}：把每个样本点 \omega 映射成一个实数。它把「事件」变成「数值」…</span></a></li><li class="tile"><a href="../cards/unbiased-estimator.html">
+    <b>无偏估计、偏差与均方误差</b><span class="count">考过 2 次</span>
+    <span class="desc">估计量 \hat\theta 无偏，指它的期望等于真值：E[\hat\theta]=\theta，不要求每次抽样都等于真值。评价估计量看均方误差 \mathrm{MSE}=E[…</span></a></li><li class="tile"><a href="../cards/negative-binomial.html">
+    <b>负二项分布</b><span class="count">考过 1 次</span>
+    <span class="desc">负二项分布计数「第 r 次成功出现时的总试验次数」，等价于 r 个独立同分布几何变量之和。若单次成功概率为 p，则 P(X=n)=\binom{n-1}{r-1}p^r(1-p…</span></a></li><li class="tile"><a href="../cards/hypothesis-testing.html">
+    <b>假设检验与 z 检验</b><span class="count">考过 1 次</span>
+    <span class="desc">假设检验先设原假设 H_0（如均值不变），再算样本统计量偏离 H_0 的程度：z=\frac{\bar x-\mu_0}{\sigma/\sqrt n}。在显著性水平 \alp…</span></a></li><li class="tile"><a href="../cards/uniform-distribution.html">
+    <b>均匀分布 U[a,b]</b><span class="count">考过 1 次</span>
+    <span class="desc">均匀分布在区间 [a,b] 上的概率密度是常数 1/(b-a)：每个等长小区间的概率相同，期望是中点 (a+b)/2，方差是 (b-a)^2/12。它是「完全不知道偏向哪边」时…</span></a></li><li class="tile"><a href="../cards/continuous-random-variable.html">
+    <b>连续型随机变量与概率密度</b><span class="count">考过 1 次</span>
+    <span class="desc">连续型随机变量用概率密度 f(x) 描述：区间概率是密度在区间上的积分，P(a&lt;X&lt;b)=\int_a^b f(x)dx；密度非负、总积分为 1，但密度不是概率，可以大于 1，…</span></a></li><li class="tile"><a href="../cards/exponential-distribution.html">
+    <b>指数分布与泊松过程</b><span class="count">考过 1 次</span>
+    <span class="desc">泊松过程描述「单位时间到达的事件数」，若到达率为 \lambda，则相邻事件的间隔独立服从指数分布 \mathrm{Exp}(\lambda)，密度 f(t)=\lambda …</span></a></li><li class="tile"><a href="../cards/kl-divergence.html">
+    <b>KL 散度与交叉熵</b><span class="count">考过 1 次</span>
+    <span class="desc">KL 散度 D_{KL}(P\|Q)=\sum_x p(x)\log\frac{p(x)}{q(x)} 衡量「用分布 Q 近似 P」时多付出的信息量，等于交叉熵减熵：D_{KL…</span></a></li></ul>
+</main>
+<footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
+<script src="../../assets/app.js"></script>
+
+
+</body>
+</html>

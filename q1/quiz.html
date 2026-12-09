@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>刷题 · AI 学习站</title>
+<meta name="description" content="个人 AI 学习笔记：华为 AI 方向机考知识卡与 AI 应用项目。">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-root="../">
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../index.html">AI 学习站</a>
+    <nav class="sections"><a href="../q1/index.html" class="on">机考知识卡</a><a href="../ai-apps/index.html">AI 应用</a></nav>
+    <form class="search-box" action="../search.html" method="get" role="search">
+      <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
+    </form>
+  </div>
+  <nav class="subnav"><div class="wrap"><a href="../q1/index.html">总览</a><a href="../q1/category/index.html">分类</a><a href="../q1/papers/index.html">按场次</a><a href="../q1/quiz.html" class="on">刷题</a></div></nav>
+</header>
+<main class="wrap">
+<h1>刷题模式</h1>
+<div class="quiz-ctrl">
+  <label>范围 <select id="range"></select></label>
+  <label><input type="checkbox" id="shuffle"> 随机顺序</label>
+  <span class="quiz-stat" id="stat"></span>
+  <button type="button" class="btn-ghost" id="reset">清空进度</button>
+</div>
+<div id="quiz" class="quiz"><p class="muted">载入中…</p></div>
+<noscript>刷题模式需要启用 JavaScript。</noscript>
+</main>
+<footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
+<script src="../assets/app.js"></script>
+<script src="../q1/quiz-data.js"></script>
+<script src="../assets/quiz.js"></script>
+
+</body>
+</html>

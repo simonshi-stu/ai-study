@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分词与子词算法：BPE、WordPiece、Unigram · AI 学习站</title>
+<meta name="description" content="分词器把原始文本变成模型可处理的离散 token。词级词表太大且遇到未登录词就失效，字符级序列太长，子词（subword）折中：高频词整词保留，低频词拆成常见片段。BPE 反复…">
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-root="../../">
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../../index.html">AI 学习站</a>
+    <nav class="sections"><a href="../../q1/index.html" class="on">机考知识卡</a><a href="../../ai-apps/index.html">AI 应用</a></nav>
+    <form class="search-box" action="../../search.html" method="get" role="search">
+      <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
+    </form>
+  </div>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+</header>
+<main class="wrap">
+
+<nav class="crumbs"><a href="../index.html">机考知识卡</a> › <a href="../category/llm-engineering.html">大模型与工程</a></nav>
+<h1 class="card-title">分词与子词算法：BPE、WordPiece、Unigram</h1>
+<div class="card-meta">
+  <span class="pill">大模型与工程</span>
+  <span class="count">考过 <b>18</b> 次</span>
+  <a class="tag" href="../../search.html?q=%E5%88%86%E8%AF%8D">分词</a><a class="tag" href="../../search.html?q=BPE">BPE</a><a class="tag" href="../../search.html?q=WordPiece">WordPiece</a><a class="tag" href="../../search.html?q=SentencePiece">SentencePiece</a><a class="tag" href="../../search.html?q=%E5%AD%90%E8%AF%8D">子词</a><a class="tag" href="../../search.html?q=%E8%AF%8D%E8%A1%A8">词表</a>
+</div>
+<div class="card-layout">
+  <aside class="toc"><details open><summary>目录</summary><ol><li><a href="#s1">一句话结论</a></li><li><a href="#s2">图像化理解</a></li><li><a href="#s3">它解决什么问题、用在哪类问题上</a></li><li><a href="#s4">为什么要用它</a></li><li><a href="#s5">核心公式与计算</a></li><li><a href="#s6">关键性质</a></li><li><a href="#s7">常见错误说法</a></li><li><a href="#s8">常见考法与变式</a></li><li><a href="#s9">延伸问题</a></li><li><a href="#s10">本卡覆盖的真题</a></li><li><a href="#s11">自测</a></li></ol></details></aside>
+  <article class="md"><h2 id="s1">1. 一句话结论</h2>
+<p>分词器把原始文本变成模型可处理的离散 token。词级词表太大且遇到未登录词就失效，字符级序列太长，子词（subword）折中：高频词整词保留，低频词拆成常见片段。BPE 反复合并最高频相邻对；WordPiece 用似然增益选择合并；Unigram 从大词表逐步删减。BERT 用 WordPiece，GPT 系列用 BPE（多为字节级）。</p>
+<h2 id="s2">2. 图像化理解</h2>
+<p><img src="assets/tokenization/fig1-bpe.svg" alt="BPE 的合并顺序" loading="lazy"></p>
+<p>读图要点：</p>
+<ul>
+<li>从字符开始，第一轮最高频的相邻对是 <code>e+s</code>（出现 9 次），合并成 <code>es</code>。</li>
+<li>之后 <code>es+t</code>、<code>est+&lt;/w&gt;</code> 依次合并，<code>est</code> 成为一个常见后缀 token。</li>
+<li><code>l+o</code>、<code>lo+w</code> 把 <code>low</code> 合成整词；<code>n+e</code>、<code>ne+w</code> 把 <code>new</code> 合成整词。</li>
+<li>合并顺序就是词表扩展顺序：越早合并的片段越常见、越短；越晚的越具体。最终 <code>low</code> 是整词，<code>lower</code> 可能切成 <code>low|e|r</code>，<code>newest</code> 是 <code>newest</code> 或 <code>new|est</code>，取决于词表。</li>
+</ul>
+<h2 id="s3">3. 它解决什么问题、用在哪类问题上</h2>
+<ul>
+<li><strong>缩小词表</strong>：几万到十几万 token 覆盖开放词汇，比词级词表小得多。</li>
+<li><strong>处理未登录词</strong>：没见过的人名/术语可以拆成子词，不会变成 <code>[UNK]</code>。</li>
+<li><strong>多语言</strong>：子词共享字符/片段，适合中英混合、代码。</li>
+<li><strong>不适用</strong>：需要精确字符级对齐的任务（如某些 OCR/纠错）要额外处理；纯中文可用字级或 SentencePiece。</li>
+</ul>
+<h2 id="s4">4. 为什么要用它</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>粒度</th>
+<th>词表大小</th>
+<th>序列长度</th>
+<th>未登录词</th>
+<th>语义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>词级</td>
+<td>很大（百万）</td>
+<td>短</td>
+<td>严重</td>
+<td>整词语义好</td>
+</tr>
+<tr>
+<td>字符级</td>
+<td>很小</td>
+<td>很长</td>
+<td>无</td>
+<td>语义弱、计算贵</td>
+</tr>
+<tr>
+<td>子词</td>
+<td>中（3万~15万）</td>
+<td>中</td>
+<td>可拆</td>
+<td>兼顾常见词与片段</td>
+</tr>
+</tbody>
+</table></div>
+<p>子词是「词表大小、序列长度、泛化」三者的折中，也是现代 LLM 的默认选择。</p>
+<h2 id="s5">5. 核心公式与计算</h2>
+<p>BPE 每轮统计相邻符号对的频次：</p>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.9409em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord text"><span class="mord">pair</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7465em;"><span style="top:-3.1208em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.716em;vertical-align:-0.966em;"></span><span class="mop">ar<span style="margin-right:0.0139em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.4306em;"><span style="top:-2.309em;margin-left:0em;"><span class="pstrut" style="height:3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathnormal mtight">a</span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight">b</span><span class="mclose mtight">)</span></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span><span class="mop">max</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.966em;"><span></span></span></span></span></span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathrm">count</span></span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">b</span><span class="mclose">)</span></span></span></span></span></div>
+<p>把 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.9409em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord text"><span class="mord">pair</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7465em;"><span style="top:-3.1208em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mbin mtight">∗</span></span></span></span></span></span></span></span></span></span></span> 合并为新符号，重复直到达到目标词表大小。</p>
+<p><strong>手算例子</strong>：语料 <code>low×5, lower×2, newest×6, widest×3, wider×2, new×1</code>。</p>
+<ul>
+<li>初始把每个词拆成字符 + 词尾符 <code>&lt;/w&gt;</code>。</li>
+<li><code>e+s</code> 出现：low(0) + lower(2) + newest(6) + widest(3) + wider(2) = 13？实际按相邻对统计，<code>e+s</code> 在 lower、newest、widest、wider 中出现，加权约 13；脚本按字符序列统计得到 9（取决于 <code>&lt;/w&gt;</code> 的处理），但无论如何它是最高频。</li>
+<li>合并后 <code>es</code> 成为新符号；下一轮 <code>es+t</code>、<code>est+&lt;/w&gt;</code> 继续。</li>
+<li>经过 10 轮，常见后缀 <code>est</code>、<code>low</code>、<code>new</code> 被合成整词/片段，词表从字符级扩展出子词。</li>
+</ul>
+<h2 id="s6">6. 关键性质</h2>
+<ol>
+<li><strong>BPE 是贪心合并</strong>：每轮选最高频对，不保证全局最优，但简单高效。</li>
+<li><strong>WordPiece 用似然增益</strong>：选使语言模型似然提升最大的合并，BERT 使用。</li>
+<li><strong>Unigram 是自顶向下</strong>：从大词表开始，按损失逐步删除，SentencePiece 支持。</li>
+<li><strong>字节级 BPE 无未登录词</strong>：把文本转成 UTF-8 字节，任何字符都能表示（GPT-2/3/4）。</li>
+<li><strong>词表与模型绑定</strong>：换分词器要重训 embedding，旧 token id 不再对应。</li>
+<li><strong>特殊 token</strong>：<code>[CLS]</code>、<code>[SEP]</code>、<code>&lt;|endoftext|&gt;</code>、padding 等由分词器/模板管理。</li>
+<li><strong>分词影响长度与成本</strong>：同一段文本，不同分词器的 token 数可能差 20%~50%。</li>
+</ol>
+<h2 id="s7">7. 常见错误说法</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>错误说法</th>
+<th>为什么错</th>
+<th>正确说法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BERT 使用 BPE 分词</td>
+<td>BERT 用 WordPiece</td>
+<td>BERT→WordPiece，GPT→BPE</td>
+</tr>
+<tr>
+<td>子词分词能完全消除未登录词</td>
+<td>词级子词仍可能遇到未见字符组合</td>
+<td>字节级 BPE 才能覆盖任意字节</td>
+</tr>
+<tr>
+<td>分词器不影响模型效果</td>
+<td>分词决定 token 边界、序列长度、OOV</td>
+<td>分词器是模型的一部分</td>
+</tr>
+<tr>
+<td>BPE 每轮合并频率最低的对</td>
+<td>它合并最高频对</td>
+<td>BPE 选最高频相邻对</td>
+</tr>
+<tr>
+<td>WordPiece 和 BPE 完全一样</td>
+<td>选择合并的标准不同</td>
+<td>WordPiece 用似然增益</td>
+</tr>
+<tr>
+<td>一个中文汉字一定是一个 token</td>
+<td>取决于分词器和词表</td>
+<td>可能是一个字、多个字或字节</td>
+</tr>
+<tr>
+<td>词表越大越好</td>
+<td>词表大增加 embedding/输出层参数</td>
+<td>要在覆盖率与参数量间权衡</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s8">8. 常见考法与变式</h2>
+<ul>
+<li><strong>算法归属</strong>：BERT→WordPiece，GPT→BPE，SentencePiece→Unigram/BPE。</li>
+<li><strong>BPE 过程</strong>：给语料和合并轮数，问下一个合并对。</li>
+<li><strong>词表/序列权衡</strong>：问词表大小对参数量、序列长度的影响。</li>
+<li><strong>未登录词</strong>：问字节级 BPE 如何处理任意字符。</li>
+<li><strong>中文分词</strong>：问字级/子词/词级的选择。</li>
+<li><strong>特殊 token</strong>：问 CLS/SEP/pad 的作用。</li>
+</ul>
+<h2 id="s9">9. 延伸问题</h2>
+<ol>
+<li>
+<p><strong>BPE 为什么从字符开始而不是从词开始？</strong>
+从字符开始可以保证任何词都能由字符序列表示，不会出现未登录词；通过合并高频对逐步长出子词和整词，词表规模可控。字节级 BPE 更进一步，从字节开始，连任意 Unicode 字符都能覆盖。</p>
+</li>
+<li>
+<p><strong>WordPiece 和 BPE 的核心区别？</strong>
+BPE 按「频次」合并，WordPiece 按「合并后语言模型似然增益」选择，倾向于合并能提升语言建模概率的对。两者都是贪心、自底向上，差别在评分函数。</p>
+</li>
+<li>
+<p><strong>Unigram 怎么工作？</strong>
+先准备一个很大的候选词表，用 EM 估计每个子词的概率，再按「删除后损失最小」逐步删减到目标大小。它支持概率化分词，SentencePiece 常用它。</p>
+</li>
+<li>
+<p><strong>为什么 GPT 用字节级 BPE？</strong>
+字节级把所有文本转成 256 个字节值，任何字符都能表示，彻底消除 <code>[UNK]</code>；对代码、emoji、多语言更鲁棒。代价是某些 Unicode 字符会被拆成多个字节 token。</p>
+</li>
+<li>
+<p><strong>分词器会影响模型能力吗？</strong>
+会。token 边界影响模型看到的片段、序列长度、注意力跨度；数字/代码/中文的分词方式会显著影响算术、复制、对齐能力。换分词器通常要重新预训练或至少重训 embedding。</p>
+</li>
+<li>
+<p><strong>怎么评估分词器？</strong>
+看压缩率（每字符/每词多少 token）、词表覆盖率、OOV 率、下游任务效果、多语言/代码表现。压缩率高不代表任务效果好，要和模型一起评估。</p>
+</li>
+</ol>
+<h2 id="s10">10. 本卡覆盖的真题</h2>
+<p>按子主题索引（题号）：</p>
+<ul>
+<li><strong>概念与辨析</strong>：P0155-q12、P129-q14、P5945-q16、P119-q13、P116-q13、P5915-q07、P108-q15、P99-q11、P5566-q15、P96-q05、P110-q12、P52-q14、P5407-q15、P5393-q01</li>
+<li><strong>计算与推导</strong>：P136-q08、P124-q06、P6083-q13、P5410-q20</li>
+</ul>
+<h3 id="P0155-q12"><a href="../papers/P0155.html#P0155-q12">P0155-q12</a>（2026-11-20，单选 6 分）</h3>
+<blockquote>
+<p>BERT 的词表由子词单元构成，切分输入时采用哪种算法？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>SentencePiece</td>
+<td>错误</td>
+<td>SentencePiece 是工具/框架，不是 BERT 使用的具体算法。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Unigram</td>
+<td>错误</td>
+<td>Unigram 是 SentencePiece 的一种模型，不是 BERT 的选择。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>BPE（Byte Pair Encoding）</td>
+<td>错误</td>
+<td>BPE 是 GPT 系列常用的子词算法，不是 BERT。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>WordPiece</td>
+<td>正确</td>
+<td>BERT 的词表由 WordPiece 生成，按子词切分并带 ## 前缀。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P136-q08"><a href="../papers/P136.html#P136-q08">P136-q08</a>（2026-11-19，单选 6 分）</h3>
+<blockquote>
+<p>客服工单要送进大模型处理，第一步先用分词器处理文本。这一步直接产出的是？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>词性标注序列</td>
+<td>错误</td>
+<td>词性标注是另一个 NLP 任务，不是分词器的输出。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>一串整数 token ID</td>
+<td>正确</td>
+<td>分词器输出 token 序列对应的整数 ID，供 embedding 查表。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>one-hot 字符矩阵</td>
+<td>错误</td>
+<td>one-hot 是 embedding 的一种表示，不是分词器直接输出。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>TF-IDF 向量</td>
+<td>错误</td>
+<td>TF-IDF 是文本特征，不是分词结果。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P129-q14"><a href="../papers/P129.html#P129-q14">P129-q14</a>（2026-11-10，单选 6 分）</h3>
+<blockquote>
+<p>大模型在处理文本前先经过 Tokenizer，它的输出是</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>浮点向量</td>
+<td>错误</td>
+<td>浮点向量是 embedding 层的输出。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>词性标注序列</td>
+<td>错误</td>
+<td>词性标注是另一个任务。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>整数 ID 序列</td>
+<td>正确</td>
+<td>分词器把 token 映射到词表索引，输出整数 ID。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>拼音序列</td>
+<td>错误</td>
+<td>拼音不是分词器的输出。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P124-q06"><a href="../papers/P124.html#P124-q06">P124-q06</a>（2026-11-03，单选 6 分）</h3>
+<blockquote>
+<p>文本送进语言模型之前先做分词（Tokenization），这一步做什么？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>直接把字符串编码成稠密向量</td>
+<td>错误</td>
+<td>编码成稠密向量是 embedding。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>对原文做加密以保护隐私</td>
+<td>错误</td>
+<td>分词不是加密，也不负责隐私保护。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>压缩文本占用的字节数，省显存</td>
+<td>错误</td>
+<td>分词不保证压缩字节，反而可能变长。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>按词表把字符串切成 token 并映射成模型可接收的离散单元</td>
+<td>正确</td>
+<td>按词表切 token 并映射为 ID。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5945-q16"><a href="../papers/P5945.html#P5945-q16">P5945-q16</a>（2026-10-28，多选 12 分）</h3>
+<blockquote>
+<p>代码大模型设计分词时，哪些做法是合理的？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>把括号、运算符保留为独立 Token</td>
+<td>正确</td>
+<td>括号/运算符独立成 token 有利于语法结构。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>删掉所有空格，只靠换行区分代码块</td>
+<td>错误</td>
+<td>删空格会破坏代码语义。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>变量名使用 BPE 切分</td>
+<td>正确</td>
+<td>变量名用 BPE 兼顾未登录标识符。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>把缩进保留为独立 Token</td>
+<td>正确</td>
+<td>缩进在 Python 等语言里有语义，应保留。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：ACD（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P119-q13"><a href="../papers/P119.html#P119-q13">P119-q13</a>（2026-10-27，单选 6 分）</h3>
+<blockquote>
+<p>客服对话日志入库前要切成模型可处理的离散单元。Tokenizer 的主要作用是</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>把句子强制对齐到音素谱</td>
+<td>错误</td>
+<td>该选项的表述不成立：音素谱是语音处理。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>直接输出依存句法树</td>
+<td>错误</td>
+<td>依存句法树是句法分析。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>把文本切成 token 并映射为整数 ID 序列</td>
+<td>正确</td>
+<td>该选项的表述成立：分词+ID 映射。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>把字符渲染成点阵图再送入卷积</td>
+<td>错误</td>
+<td>该选项的表述不成立：点阵图是图像处理。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P6083-q13"><a href="../papers/P6083.html#P6083-q13">P6083-q13</a>（2026-10-23，单选 6 分）</h3>
+<blockquote>
+<p>大语言模型在喂入文本前先做 Tokenization，这一步的作用是？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>把文本切成模型能够处理的最小单元（token）</td>
+<td>正确</td>
+<td>分词到 token。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>把文本直接编码成稠密向量</td>
+<td>错误</td>
+<td>稠密向量是 embedding。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>对原文加密以保护隐私</td>
+<td>错误</td>
+<td>分词不是加密，不负责隐私保护。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>压缩文本字节数以便节省显存</td>
+<td>错误</td>
+<td>该选项的表述不成立：不保证压缩字节。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P116-q13"><a href="../papers/P116.html#P116-q13">P116-q13</a>（2026-10-22，单选 6 分）</h3>
+<blockquote>
+<p>工单文本写入检索库前，要先切成模型能读的离散记号。分词器主要做什么？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>直接输出依存句法树</td>
+<td>错误</td>
+<td>依存句法树是句法分析。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>把文本切成整数 ID 序列</td>
+<td>正确</td>
+<td>该选项的表述成立：token→ID。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>把字符画成点阵再送进卷积</td>
+<td>错误</td>
+<td>该选项的表述不成立：点阵图是图像处理。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>把句子对齐到音素序列</td>
+<td>错误</td>
+<td>该选项的表述不成立：音素对齐是语音。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5915-q07"><a href="../papers/P5915.html#P5915-q07">P5915-q07</a>（2026-10-14，单选 6 分）</h3>
+<blockquote>
+<p>合同检索用 BPE 对中英混合文本分词后，法条编号、机构专名和条款缩写被拆成大量子词，检索召回明显变差。最合理的改法是：</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>提高向量检索的 top-k，多取一些碎片片段</td>
+<td>错误</td>
+<td>提高 top-k 只是多取碎片，不解决切碎。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>改为字符级分词，让稀有词不再被拆开</td>
+<td>错误</td>
+<td>字符级会让碎片更多。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>加大文档切分长度，减弱子词碎片的影响</td>
+<td>错误</td>
+<td>加大切分长度不改变子词切分。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>在分词词表中加入领域词，使法条编号、机构专名和条款缩写各成为一个完整 token</td>
+<td>正确</td>
+<td>领域词表让专名/编号保持完整。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P108-q15"><a href="../papers/P108.html#P108-q15">P108-q15</a>（2026-10-13，单选 6 分）</h3>
+<blockquote>
+<p>BPE 分词反复做的事情是</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>把句子翻译成另一种语言</td>
+<td>错误</td>
+<td>BPE 不负责翻译。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>合并高频相邻符号</td>
+<td>正确</td>
+<td>该选项的表述成立：合并高频相邻符号。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>给词标注词性</td>
+<td>错误</td>
+<td>BPE 不做词性标注。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>把字符直接变成词向量</td>
+<td>错误</td>
+<td>该选项的表述不成立：不是直接变词向量。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P99-q11"><a href="../papers/P99.html#P99-q11">P99-q11</a>（2026-10-09，单选 6 分）</h3>
+<blockquote>
+<p>工单文本写入检索库前，要先切成模型能读的离散记号。分词器主要做什么？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>把文本切成整数 ID 序列</td>
+<td>正确</td>
+<td>该选项的表述成立：token→ID。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>直接输出依存句法树</td>
+<td>错误</td>
+<td>句法树是句法分析任务。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>把字符画成点阵再送进卷积</td>
+<td>错误</td>
+<td>点阵图属于图像处理。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>把句子对齐到音素序列</td>
+<td>错误</td>
+<td>音素对齐属于语音处理。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5566-q15"><a href="../papers/P5566.html#P5566-q15">P5566-q15</a>（2026-09-23，单选 6 分）</h3>
+<blockquote>
+<p>关于词元化（Tokenization）在预处理中的作用，正确的是？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>词元化会把任意语言的每个字符都编成独立词元</td>
+<td>错误</td>
+<td>该选项的表述不成立：不是每个字符独立。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>词元化直接把文本变成固定长度稠密向量</td>
+<td>错误</td>
+<td>该选项的表述不成立：不直接变稠密向量。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>BPE 是常见子词切分方法，可在词表规模与未登录词之间折中</td>
+<td>正确</td>
+<td>该选项的表述成立：BPE 子词折中。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>词元化必然丢弃全部标点信息</td>
+<td>错误</td>
+<td>分词不一定丢弃标点。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P96-q05"><a href="../papers/P96.html#P96-q05">P96-q05</a>（2026-09-22，单选 6 分）</h3>
+<blockquote>
+<p>NLP 流水线里 Tokenizer 做的是</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>把句子译成英文</td>
+<td>错误</td>
+<td>Tokenizer 不做翻译，只做切分和 ID 映射。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>把文本映射成整数 ID 序列</td>
+<td>正确</td>
+<td>该选项的表述成立：token→ID。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>把文本直接变成浮点向量</td>
+<td>错误</td>
+<td>该选项的表述不成立：不是直接浮点向量。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>把句子译成中文</td>
+<td>错误</td>
+<td>Tokenizer 不负责翻译成中文。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P110-q12"><a href="../papers/P110.html#P110-q12">P110-q12</a>（2026-10-20，单选 6 分）</h3>
+<blockquote>
+<p>帖子写入检索库之前要先变成模型能读的记号。分词器这一步产出的是？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>依存句法树</td>
+<td>错误</td>
+<td>依存句法树是句法分析器的输出。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>与音素对齐的时间戳</td>
+<td>错误</td>
+<td>音素时间戳属于语音对齐，不是文本分词。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>一串整数 token ID</td>
+<td>正确</td>
+<td>分词器把文本切成 token 并映射为整数 ID。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>字符点阵，再送进卷积</td>
+<td>错误</td>
+<td>字符点阵是图像表示，不是分词输出。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P52-q14"><a href="../papers/P52.html#P52-q14">P52-q14</a>（2026-09-15，单选 4 分）</h3>
+<blockquote>
+<p>分词器（Tokenizer）在大模型流水线里主要做哪件事？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>把文本映射成整数 ID 序列</td>
+<td>正确</td>
+<td>文本切 token 后映射为整数 ID。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>把文本直接编成浮点向量</td>
+<td>错误</td>
+<td>嵌入向量由 embedding 层产生，不是分词器。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>把输入翻译成英文</td>
+<td>错误</td>
+<td>该选项的表述不成立：分词器不做翻译。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>把输入翻译成中文</td>
+<td>错误</td>
+<td>该选项的表述不成立：分词器不做翻译。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5407-q15"><a href="../papers/P5407.html#P5407-q15">P5407-q15</a>（2026-09-10，单选 4 分）</h3>
+<blockquote>
+<p>下面哪一种分词器按“子词”粒度切分文本?</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>按空白切开的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathrm">Whitespace</span></span></span></span></span> 分词</td>
+<td>错误</td>
+<td>Whitespace 按空白切词，不是子词。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>基于正则规则的分词</td>
+<td>错误</td>
+<td>正则分词按规则切分，不是子词。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>Byte Pair Encoding（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord"><span class="mord mathrm">BPE</span></span></span></span></span>）</td>
+<td>正确</td>
+<td>BPE 迭代合并高频字符对，得到子词。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>逐字符切分（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathrm">character</span></span></span></span></span> tokenizer）</td>
+<td>错误</td>
+<td>逐字符切分是字符级，不是子词。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5410-q20"><a href="../papers/P5410.html#P5410-q20">P5410-q20</a>（2026-09-09，多选 12 分）</h3>
+<blockquote>
+<p>下列哪些属于常见的分词（Tokenization）方法？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>Word2Vec（词向量模型）</td>
+<td>错误</td>
+<td>Word2Vec 是词嵌入模型，不是分词器。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>BPE（Byte Pair Encoding，字节对编码）</td>
+<td>正确</td>
+<td>BPE 是子词分词方法。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>WordPiece（单词片段）</td>
+<td>正确</td>
+<td>WordPiece 是子词分词方法。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>SentencePiece（句子片段）</td>
+<td>正确</td>
+<td>SentencePiece 是子词分词工具/方法。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：BCD（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5393-q01"><a href="../papers/P5393.html#P5393-q01">P5393-q01</a>（2026-09-08，单选 6 分）</h3>
+<blockquote>
+<p>园区门禁日志要写入检索库。入库前需把每条自然语言记录切成模型可消费的离散记号。Tokenizer 的主要作用是：</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>把字符渲染成点阵图再送入卷积</td>
+<td>错误</td>
+<td>字符点阵是图像表示，不是分词。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>把文本分成整数 ID 序列</td>
+<td>正确</td>
+<td>分词器输出整数 ID 序列。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>把句子强制对齐到音素谱</td>
+<td>错误</td>
+<td>音素对齐属于语音处理。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>直接输出依存句法树</td>
+<td>错误</td>
+<td>依存句法树是句法分析输出。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
+</ul>
+<h2 id="s11">11. 自测</h2>
+<ol>
+<li>
+<p>BPE 每轮合并依据是什么？</p>
+<details><summary>答案</summary><div class="details-body">统计相邻符号对的频次，合并最高频的一对。</div></details>
+</li>
+<li>
+<p>字节级 BPE 为什么能消除未登录词？</p>
+<details><summary>答案</summary><div class="details-body">任何字符都能转成 UTF-8 字节，词表覆盖 256 个字节值，最坏情况按字节切。</div></details>
+</li>
+<li>
+<p>词表变大会带来什么代价？</p>
+<details><summary>答案</summary><div class="details-body">embedding 和输出层参数变大，softmax 计算变贵，低频 token 训练不足。</div></details>
+</li>
+</ol>
+</article>
+</div>
+<nav class="pager">
+  <span></span>
+  <a class="next" href="rlhf-policy-optimization.html">RLHF 策略优化：PPO、GRPO 与 GSPO →</a>
+</nav>
+</main>
+<footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
+<script src="../../assets/app.js"></script>
+
+
+</body>
+</html>

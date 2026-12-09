@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>经典机器学习 · AI 学习站</title>
+<meta name="description" content="个人 AI 学习笔记：华为 AI 方向机考知识卡与 AI 应用项目。">
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-root="../../">
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../../index.html">AI 学习站</a>
+    <nav class="sections"><a href="../../q1/index.html" class="on">机考知识卡</a><a href="../../ai-apps/index.html">AI 应用</a></nav>
+    <form class="search-box" action="../../search.html" method="get" role="search">
+      <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
+    </form>
+  </div>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+</header>
+<main class="wrap">
+<nav class="crumbs"><a href="../index.html">机考知识卡</a> › <a href="index.html">分类</a></nav>
+<h1>经典机器学习</h1><p class="muted">24 张卡，按考过的次数排序。</p>
+<ul class="card-grid"><li class="tile"><a href="../cards/linear-regression.html">
+    <b>线性回归与最小二乘</b><span class="count">考过 13 次</span>
+    <span class="desc">线性回归假设 y=X\beta+\epsilon，用最小二乘估计 \hat\beta=(X^{\top}X)^{-1}X^{\top}y，使残差平方和最小。它要求模型对参数线性…</span></a></li><li class="tile"><a href="../cards/overfitting-regularization.html">
+    <b>过拟合与正则化</b><span class="count">考过 12 次</span>
+    <span class="desc">过拟合是模型记住了训练集的噪声/细节，训练误差低但验证/真实数据误差高。典型信号：训练损失持续降、验证损失先降后升、生成内容复述训练套话。对策是限制有效容量：更多/更干净的数据…</span></a></li><li class="tile"><a href="../cards/knn-kmeans.html">
+    <b>KNN 与 K-Means：近邻分类 vs 聚类</b><span class="count">考过 9 次</span>
+    <span class="desc">KNN 是监督的近邻分类/回归：新样本找距离最近的 k 个训练样本，投票或平均；它没有显式训练，预测时才算距离（惰性学习）。K-Means 是无监督聚类：先指定 K，迭代「分配…</span></a></li><li class="tile"><a href="../cards/logistic-regression.html">
+    <b>逻辑回归</b><span class="count">考过 8 次</span>
+    <span class="desc">逻辑回归用线性函数 z=w^{\top}x+b 算得分，再用 Sigmoid 把得分压成 P(y=1\mid x)=\sigma(z)。它的决策边界是线性的（z=0），损失是交…</span></a></li><li class="tile"><a href="../cards/hierarchical-clustering.html">
+    <b>层次聚类（HAC）</b><span class="count">考过 6 次</span>
+    <span class="desc">层次聚类不预设簇数，而是逐步合并（凝聚式）或分裂（分裂式），把过程记录成一棵二叉树（树状图）。簇间距离由 linkage 定义：single 用最近点、complete 用最远…</span></a></li><li class="tile"><a href="../cards/regression-loss-functions.html">
+    <b>回归损失函数：MSE、MAE 与 Huber</b><span class="count">考过 6 次</span>
+    <span class="desc">MSE 对残差平方，处处可导、梯度随残差线性增大，但对离群点极敏感；MAE 对残差取绝对值，梯度大小恒定，因而稳健，却在 0 点不可导；Huber 在残差小时像 MSE、残差大…</span></a></li><li class="tile"><a href="../cards/text-representation.html">
+    <b>文本表示：词袋、TF-IDF 与嵌入</b><span class="count">考过 5 次</span>
+    <span class="desc">词袋（BoW）把文档表示成「词表维度上的计数向量」：每个位置对应一个词，值是出现次数。词表通常几万到几十万维，一篇文档只含少量词，所以是稀疏向量。它丢失词序和语义，但简单、可解…</span></a></li><li class="tile"><a href="../cards/pca.html">
+    <b>主成分分析（PCA）</b><span class="count">考过 4 次</span>
+    <span class="desc">PCA 是无监督线性降维：找一组正交方向，使数据投影后的方差最大；第一主成分是协方差矩阵最大特征值对应的特征向量，第二主成分在剩余正交方向里再最大化方差。主成分按方差贡献降序排…</span></a></li><li class="tile"><a href="../cards/gmm-em.html">
+    <b>高斯混合模型与 EM 算法</b><span class="count">考过 3 次</span>
+    <span class="desc">GMM 假设数据由 K 个高斯成分混合生成：p(x)=\sum_k\pi_k\mathcal N(x;\mu_k,\Sigma_k)。EM 交替两步：E 步算每个样本属于各成分…</span></a></li><li class="tile"><a href="../cards/feature-scaling.html">
+    <b>特征缩放：标准化与归一化</b><span class="count">考过 3 次</span>
+    <span class="desc">特征缩放到同一量级：标准化 z=(x-\mu)/\sigma 变成均值 0、方差 1；Min-Max 把值压到 [0,1]；Robust 用中位数/IQR 抗异常值。它让梯度下…</span></a></li><li class="tile"><a href="../cards/feature-encoding.html">
+    <b>类别特征编码</b><span class="count">考过 2 次</span>
+    <span class="desc">类别特征不能直接当连续数喂给模型（除非是有序类别）。常用编码：标签编码（整数，简单但可能引入虚假序关系）、One-Hot（无虚假序关系但高维稀疏）、稀疏向量（One-Hot 的…</span></a></li><li class="tile"><a href="../cards/random-forest.html">
+    <b>随机森林与 Bagging</b><span class="count">考过 2 次</span>
+    <span class="desc">随机森林是 Bagging + 决策树的集成：对训练集做有放回自助采样，训练多棵深树；每次节点分裂再随机抽一部分特征选最优切分；最后分类投票、回归平均。样本随机 + 特征随机让…</span></a></li><li class="tile"><a href="../cards/feature-importance.html">
+    <b>特征重要性：全局解释与局部解释</b><span class="count">考过 2 次</span>
+    <span class="desc">全局解释回答「整个数据集上哪些特征平均最重要」，局部解释回答「这一条样本为什么得到这个预测」。前者用排列重要性、树模型不纯度重要性、SHAP 全局汇总；后者用 SHAP 单样本…</span></a></li><li class="tile"><a href="../cards/lda.html">
+    <b>线性判别分析（LDA）</b><span class="count">考过 2 次</span>
+    <span class="desc">LDA 是有监督线性降维/分类：用标签找投影方向，使投影后「类内散度小、类间散度大」，即最大化 Fisher 准则 J=\frac{w^{\top}S_bw}{w^{\top}…</span></a></li><li class="tile"><a href="../cards/learning-paradigms.html">
+    <b>学习范式：监督、无监督、自监督与强化学习</b><span class="count">考过 2 次</span>
+    <span class="desc">学习范式按「监督信号从哪来」区分：监督学习用人工标签；无监督学习没有标签，找结构（聚类、降维、密度估计）；自监督从数据本身构造标签（掩码预测、对比学习）；强化学习用环境奖励，通…</span></a></li><li class="tile"><a href="../cards/t-sne.html">
+    <b>t-SNE 非线性降维与可视化</b><span class="count">考过 2 次</span>
+    <span class="desc">t-SNE 把高维点之间的「邻居关系」用高斯核变成概率 p_{ij}，在低维用 Student-t 核变成 q_{ij}，然后最小化两个分布的 KL 散度。它擅长把高维数据的局…</span></a></li><li class="tile"><a href="../cards/ensemble-learning.html">
+    <b>集成学习</b><span class="count">考过 1 次</span>
+    <span class="desc">集成学习把多个基模型的预测组合起来，用「多样性」换取更稳的泛化：Bagging 通过 bootstrap 采样训练多个模型、主要降方差；Boosting 串行纠错、主要降偏差；…</span></a></li><li class="tile"><a href="../cards/risk-minimization.html">
+    <b>经验风险、结构风险与正则化</b><span class="count">考过 1 次</span>
+    <span class="desc">经验风险最小化（ERM）只最小化训练集上的平均损失 \frac1n\sum L(y_i,f(x_i))，它是对总体期望风险的近似；结构风险最小化（SRM）在经验风险上加正则项 …</span></a></li><li class="tile"><a href="../cards/decision-tree.html">
+    <b>决策树：分裂、叶节点与剪枝</b><span class="count">考过 1 次</span>
+    <span class="desc">决策树用一系列「特征阈值」问题把样本分到叶节点，每个内部节点选让子节点最纯的分裂（信息增益/基尼下降），叶节点给出类别或概率。它可解释、能处理非线性/交互，但单棵树容易过拟合，…</span></a></li><li class="tile"><a href="../cards/ridge-regression.html">
+    <b>岭回归与 L2 正则化</b><span class="count">考过 1 次</span>
+    <span class="desc">岭回归在最小二乘目标上加 L_2 惩罚：\min_w\|Xw-y\|^2+\alpha\|w\|^2，闭式解 w=(X^{\top}X+\alpha I)^{-1}X^{\to…</span></a></li><li class="tile"><a href="../cards/graph-embedding.html">
+    <b>图嵌入与 Node2Vec</b><span class="count">考过 1 次</span>
+    <span class="desc">图嵌入把节点映射到低维向量，使向量空间里的距离/相似度反映图的结构。Node2Vec 用带偏置的随机游走生成节点序列，再用 Skip-gram 学嵌入；参数 p 控制「回头」、…</span></a></li><li class="tile"><a href="../cards/heteroscedasticity.html">
+    <b>异方差：诊断与处理</b><span class="count">考过 1 次</span>
+    <span class="desc">异方差指误差方差随自变量变化（不恒定）。它不破坏 OLS 系数的无偏性，但让标准误/置信区间/检验失效，且 OLS 不再有效。诊断看残差图（喇叭形）、Breusch-Pagan…</span></a></li><li class="tile"><a href="../cards/svm.html">
+    <b>支持向量机（SVM）与最大间隔</b><span class="count">考过 1 次</span>
+    <span class="desc">SVM 找一个能把两类分开、且间隔最大的超平面。硬间隔要求 y_i(w^{\top}x_i+b)\ge1，两条支撑超平面 w^{\top}x+b=\pm1 的距离是 2/\|w…</span></a></li><li class="tile"><a href="../cards/ransac.html">
+    <b>RANSAC 鲁棒拟合</b><span class="count">考过 1 次</span>
+    <span class="desc">RANSAC 通过「随机抽最小样本集 → 拟合模型 → 数内点 → 保留内点最多的模型」反复迭代，能在大量外点中稳健估计模型。内点率 w、最小样本集大小 s、目标成功概率 p …</span></a></li></ul>
+</main>
+<footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
+<script src="../../assets/app.js"></script>
+
+
+</body>
+</html>

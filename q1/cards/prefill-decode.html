@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prefill 与 Decode：两阶段的性能瓶颈 · AI 学习站</title>
+<meta name="description" content="自回归推理分两段：prefill 一次把整段 prompt 过一遍，矩阵乘维度大、并行度高，通常算力受限，决定首 token 延迟 TTFT；decode 每次只生成一个 to…">
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-root="../../">
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../../index.html">AI 学习站</a>
+    <nav class="sections"><a href="../../q1/index.html" class="on">机考知识卡</a><a href="../../ai-apps/index.html">AI 应用</a></nav>
+    <form class="search-box" action="../../search.html" method="get" role="search">
+      <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
+    </form>
+  </div>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+</header>
+<main class="wrap">
+
+<nav class="crumbs"><a href="../index.html">机考知识卡</a> › <a href="../category/llm-engineering.html">大模型与工程</a></nav>
+<h1 class="card-title">Prefill 与 Decode：两阶段的性能瓶颈</h1>
+<div class="card-meta">
+  <span class="pill">大模型与工程</span>
+  <span class="count">考过 <b>9</b> 次</span>
+  <a class="tag" href="../../search.html?q=Prefill">Prefill</a><a class="tag" href="../../search.html?q=Decode">Decode</a><a class="tag" href="../../search.html?q=TTFT">TTFT</a><a class="tag" href="../../search.html?q=KV%20Cache">KV Cache</a><a class="tag" href="../../search.html?q=%E7%AE%97%E5%8A%9B%E5%8F%97%E9%99%90">算力受限</a><a class="tag" href="../../search.html?q=%E8%AE%BF%E5%AD%98%E5%8F%97%E9%99%90">访存受限</a>
+</div>
+<div class="card-layout">
+  <aside class="toc"><details open><summary>目录</summary><ol><li><a href="#s1">一句话结论</a></li><li><a href="#s2">图像化理解</a></li><li><a href="#s3">它解决什么问题、用在哪类问题上</a></li><li><a href="#s4">为什么要用它</a></li><li><a href="#s5">核心公式与计算</a></li><li><a href="#s6">关键性质</a></li><li><a href="#s7">常见错误说法</a></li><li><a href="#s8">常见考法与变式</a></li><li><a href="#s9">延伸问题</a></li><li><a href="#s10">本卡覆盖的真题</a></li><li><a href="#s11">自测</a></li></ol></details></aside>
+  <article class="md"><h2 id="s1">1. 一句话结论</h2>
+<p>自回归推理分两段：prefill 一次把整段 prompt 过一遍，矩阵乘维度大、并行度高，通常<strong>算力受限</strong>，决定首 token 延迟 TTFT；decode 每次只生成一个 token，要反复读全部 KV Cache，batch 小、GPU 利用率低，通常<strong>访存受限</strong>，决定每 token 延迟 TPOT。长 prompt 变慢先看 prefill，输出慢先看 decode。</p>
+<h2 id="s2">2. 图像化理解</h2>
+<p><img src="assets/prefill-decode/fig1-ttft.svg" alt="TTFT 随输入长度线性增长" loading="lazy"></p>
+<p>读图要点：</p>
+<ul>
+<li>横轴是输入长度，纵轴是 TTFT；prefill 的计算量随 token 数线性增长，所以曲线是一条斜线。</li>
+<li>800 token 时 TTFT 约 0.64s，2400 token 时约 1.92s，正好 3 倍，与输入长度一致。</li>
+<li>这条线说明：首 token 等待主要花在处理 prompt 上，而不是生成第一个 token。</li>
+<li>如果输出速率（每 token 时间）不变，说明 decode 没变慢，瓶颈在 prefill。</li>
+</ul>
+<p><img src="assets/prefill-decode/fig2-decode.svg" alt="Decode 的 batch 与每 token 时间" loading="lazy"></p>
+<ul>
+<li>decode 每步只算一个 token，矩阵乘是「瘦矩阵」，GPU 算力大量闲置。</li>
+<li>batch 很小时，每 token 时间被固定开销和权重读取主导；增大 batch 能提高吞吐，但单请求延迟不一定下降。</li>
+<li>这就是 continuous batching、KV Cache、GQA 这些优化存在的原因：让 decode 的带宽利用更充分。</li>
+</ul>
+<h2 id="s3">3. 它解决什么问题、用在哪类问题上</h2>
+<ul>
+<li><strong>容量规划</strong>：TTFT 决定交互体验，TPOT 决定输出速度，要分别优化。</li>
+<li><strong>长上下文</strong>：prompt 越长，prefill 越重；需要 chunked prefill、检索压缩、分块摘要。</li>
+<li><strong>高并发</strong>：decode 是访存瓶颈，batch 增大能提升吞吐，但要注意 KV 显存。</li>
+<li><strong>不适用</strong>：训练阶段没有 prefill/decode 之分，反向传播的瓶颈不同。</li>
+</ul>
+<h2 id="s4">4. 为什么要用它</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>计算形态</th>
+<th>瓶颈</th>
+<th>关键指标</th>
+<th>优化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prefill</td>
+<td>大矩阵乘，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">L</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord mathnormal">d</span></span></span></span></td>
+<td>算力/Tensor Core</td>
+<td>TTFT</td>
+<td>压缩 prompt、chunked prefill、FlashAttention</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>瘦矩阵乘，逐 token</td>
+<td>HBM 带宽/KV 读取</td>
+<td>TPOT</td>
+<td>KV Cache、GQA、continuous batching、量化</td>
+</tr>
+</tbody>
+</table></div>
+<p>同一张卡上，两个阶段的瓶颈可能完全不同；用错优化（如给 decode 加算力）收益很小。</p>
+<h2 id="s5">5. 核心公式与计算</h2>
+<p>近似模型：</p>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord"><span class="mord mathrm">TTFT</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:2.0463em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3603em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord text"><span class="mord cjk_fallback">算力</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal">L</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">active</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">固定开销</span></span></span></span></span></span></div>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord"><span class="mord mathrm">TPOT</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:2.0463em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3603em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord text"><span class="mord">HBM </span><span class="mord cjk_fallback">带宽</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">weights</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">KV</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></div>
+<p><strong>手算例子</strong>：13B 模型、A100 80GB、输入从 800 涨到 2400 token。</p>
+<ul>
+<li>若 prefill 吞吐约 1250 token/s，800 token 的 TTFT 约 0.64s，2400 token 约 1.92s。</li>
+<li>输出速率不变（如 40 token/s），说明 decode 的每 token 时间没变。</li>
+<li>结论：TTFT 变慢是 prefill 计算量变大，不是 decode 退化；优先压缩输入。</li>
+</ul>
+<h2 id="s6">6. 关键性质</h2>
+<ol>
+<li><strong>prefill 并行度高</strong>：整段 prompt 的 token 可以并行计算，GPU 利用率高。</li>
+<li><strong>decode 串行</strong>：每生成一个 token 都要等上一步，无法并行。</li>
+<li><strong>decode 反复读 KV</strong>：每步都要读全部历史 K/V，带宽是上限。</li>
+<li><strong>TTFT 随输入长度增长</strong>：prefill 计算量与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">L</span></span></span></span> 成正比（注意力部分 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>）。</li>
+<li><strong>TPOT 随输出长度基本不变</strong>：每步计算量固定，除非 KV 太长导致带宽压力。</li>
+<li><strong>continuous batching 提升吞吐</strong>：不同请求的 decode 步可以拼批，填满 GPU。</li>
+<li><strong>chunked prefill 平滑延迟</strong>：把长 prompt 分块处理，避免单个长请求阻塞其他请求。</li>
+</ol>
+<h2 id="s7">7. 常见错误说法</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>错误说法</th>
+<th>为什么错</th>
+<th>正确说法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>prefill 和 decode 的瓶颈相同</td>
+<td>一个大矩阵并行、一个逐 token 访存</td>
+<td>prefill 偏算力，decode 偏访存</td>
+</tr>
+<tr>
+<td>decode 没有 kernel 启动开销</td>
+<td>每步有很多小 kernel，开销占比高</td>
+<td>decode 的调度/启动开销更显著</td>
+</tr>
+<tr>
+<td>TTFT 变慢一定是模型变慢</td>
+<td>可能只是输入变长</td>
+<td>先看输入长度和 prefill 计算量</td>
+</tr>
+<tr>
+<td>增大 batch 一定降低单请求延迟</td>
+<td>增大 batch 提升吞吐，单请求可能排队更久</td>
+<td>吞吐与延迟要分开看</td>
+</tr>
+<tr>
+<td>KV Cache 只影响显存不影响速度</td>
+<td>每步都要读 KV，带宽直接决定 TPOT</td>
+<td>KV 大小影响 decode 速度</td>
+</tr>
+<tr>
+<td>长 prompt 只要加 max_new_tokens 就行</td>
+<td>max_new_tokens 只管输出长度</td>
+<td>输入要压缩/分块</td>
+</tr>
+<tr>
+<td>decode 是算力受限，应该加 GPU 算力</td>
+<td>decode 通常带宽受限</td>
+<td>优化 KV 读取/批处理更有效</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s8">8. 常见考法与变式</h2>
+<ul>
+<li><strong>阶段归因</strong>：给 TTFT/TPOT 变化，判断是 prefill 还是 decode 瓶颈。</li>
+<li><strong>指标定义</strong>：问 TTFT、TPOT、吞吐的含义。</li>
+<li><strong>优化选择</strong>：长 prompt 慢→压缩输入；输出慢→KV/批处理/量化。</li>
+<li><strong>batch 影响</strong>：问增大 batch 对吞吐和延迟的影响。</li>
+<li><strong>chunked prefill</strong>：问它解决什么问题（长请求阻塞）。</li>
+<li><strong>Roofline</strong>：给算力/带宽/算术强度，判断算力还是带宽受限。</li>
+</ul>
+<h2 id="s9">9. 延伸问题</h2>
+<ol>
+<li>
+<p><strong>为什么 decode 是访存受限？</strong>
+每生成一个 token，要把全部权重和 KV Cache 从 HBM 读一遍，但只做一次「瘦」矩阵乘，计算量相对数据量很小。算术强度低，带宽成为上限；batch 增大能摊薄权重读取，提高吞吐。</p>
+</li>
+<li>
+<p><strong>chunked prefill 怎么工作？</strong>
+把长 prompt 切成若干块，分多个调度步处理，与 decode 请求交错执行。这样长请求不会一次性占满 GPU 导致其他请求饿死，TTFT 更平滑，但总 prefill 时间可能略增。</p>
+</li>
+<li>
+<p><strong>continuous batching 和静态 batching 的区别？</strong>
+静态 batching 等一批请求凑齐后一起跑，短请求要等长请求；continuous batching 在每个 decode 步动态加入/移除请求，GPU 始终有活干，吞吐显著提升。</p>
+</li>
+<li>
+<p><strong>GQA 为什么能加速 decode？</strong>
+decode 每步要读 KV，GQA 让多个 Query 头共享一组 KV 头，KV 缓存和读取量按比例减少，直接缓解带宽瓶颈；精度损失通常很小。</p>
+</li>
+<li>
+<p><strong>TTFT 和 TPOT 怎么权衡？</strong>
+增大 batch 提高吞吐但增加排队，TTFT 变差；chunked prefill 平滑 TTFT 但可能增加总时间。业务要按交互场景定 SLO：聊天重 TTFT，批处理重吞吐。</p>
+</li>
+<li>
+<p><strong>长上下文为什么贵？</strong>
+prefill 的注意力部分 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>，decode 每步要读 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal">L</span><span class="mclose">)</span></span></span></span> 的 KV，长上下文同时抬高 TTFT 和 TPOT；需要稀疏/分块/检索/压缩。</p>
+</li>
+</ol>
+<h2 id="s10">10. 本卡覆盖的真题</h2>
+<h3 id="P0155-q07"><a href="../papers/P0155.html#P0155-q07">P0155-q07</a>（2026-11-20，单选 6 分）</h3>
+<blockquote>
+<p>同一张卡上跑大模型推理，长 prompt 的预填充阶段与逐 token 的解码阶段，性能瓶颈通常怎样分布？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>两个阶段都主要受 tokenizer 吞吐限制</td>
+<td>错误</td>
+<td>tokenizer 很快，不是这两个阶段的瓶颈。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>两个阶段都主要受 PCIe 带宽限制</td>
+<td>错误</td>
+<td>PCIe 主要影响主机-设备传输，不是推理阶段的主要瓶颈。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>解码阶段没有 kernel 启动开销，因此不受调度影响</td>
+<td>错误</td>
+<td>decode 每步 kernel 很小，启动/调度开销反而更显著。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>预填充以大矩阵乘为主、并行度高，偏算力受限；解码 batch 小、反复读 KV cache，偏访存受限</td>
+<td>正确</td>
+<td>prefill 的矩阵乘维度大、GPU 利用率高；decode batch 小、KV 读取量大，受 HBM 带宽限制。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P0155-q15"><a href="../papers/P0155.html#P0155-q15">P0155-q15</a>（2026-11-20，单选 6 分）</h3>
+<blockquote>
+<p>在单张 A100 80GB 上部署 13B 模型，监控显示 TTFT 从 0.6 s 涨到 1.9 s，平均输出速率基本不变，请求输入长度从均值 800 token 涨到 2400 token。应优先做哪项优化？</p>
+<p>公式版：在单张 A100 80GB 上部署 13B 模型，监控显示 TTFT 从 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.6</span><span class="mspace" style="margin-right:0.1667em;"></span></span></span></span>s 涨到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1.9</span><span class="mspace" style="margin-right:0.1667em;"></span></span></span></span>s，平均输出速率基本不变，请求输入长度从均值 800 token 涨到 2400 token。应优先做哪项优化？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>对输入先做检索压缩或分块摘要，降低 prefill 的 token 量</td>
+<td>正确</td>
+<td>降低 prefill 的 token 量能直接缩短首 token 等待时间。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>把 temperature 调到 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span></td>
+<td>错误</td>
+<td>temperature 影响采样，不影响 prefill 计算量。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>增大 top_p</td>
+<td>错误</td>
+<td>top_p 影响采样范围，不改变输入长度。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>增大 max_new_tokens</td>
+<td>错误</td>
+<td>max_new_tokens 影响输出长度，与 TTFT 无关。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P7232-q12"><a href="../papers/P7232.html#P7232-q12">P7232-q12</a>（2026-11-11，单选 6 分）<span class="flag flag-dispute">有争议</span><span class="flag flag-medium">中等把握</span></h3>
+<blockquote>
+<p>某推理请求的首 Token 时延（TTFT）为 300ms，之后每个 Token 的生成时间为 25ms。该请求共输出 80 个 Token，总耗时为：</p>
+<p>公式版：某推理请求的首 Token 时延（TTFT）为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">300</span><span class="mspace" style="margin-right:0.1667em;"></span></span></span></span>ms，之后每个 Token 的生成时间为 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">25</span><span class="mspace" style="margin-right:0.1667em;"></span></span></span></span>ms。该请求共输出 80 个 Token，总耗时为：</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2300</span><span class="mspace" style="margin-right:0.1667em;"></span></span></span></span>ms</td>
+<td>错误</td>
+<td>2300 把首 token 又算了一次（<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">300</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">80</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">25</span></span></span></span>）。</td>
+</tr>
+<tr>
+<td>B</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2275</span><span class="mspace" style="margin-right:0.1667em;"></span></span></span></span>ms</td>
+<td>正确</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">300</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">80</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">25</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2275</span></span></span></span>ms，TTFT 覆盖首 token。</td>
+</tr>
+<tr>
+<td>C</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2000</span><span class="mspace" style="margin-right:0.1667em;"></span></span></span></span>ms</td>
+<td>错误</td>
+<td>2000 只算了 80 个 token 的生成时间，漏了 TTFT。</td>
+</tr>
+<tr>
+<td>D</td>
+<td><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">300</span><span class="mspace" style="margin-right:0.1667em;"></span></span></span></span>ms</td>
+<td>错误</td>
+<td>300 只算了首 token。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5611-q10"><a href="../papers/P5611.html#P5611-q10">P5611-q10</a>（2026-10-10，单选 6 分）</h3>
+<blockquote>
+<p>大模型自回归推理中，Prefill 阶段主要完成哪件事？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>评估已生成文本的准确率</td>
+<td>错误</td>
+<td>该选项的表述不成立：不是评估准确率。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>逐个 token 向外生成</td>
+<td>错误</td>
+<td>逐个生成是 decode。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>压缩权重以降低延迟</td>
+<td>错误</td>
+<td>Prefill 不负责压缩权重。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>一次性处理整段 prompt，计算 KV 并写入缓存</td>
+<td>正确</td>
+<td>预处理 prompt、算 KV。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5466-q13"><a href="../papers/P5466.html#P5466-q13">P5466-q13</a>（2026-09-18，单选 6 分）</h3>
+<blockquote>
+<p>LLM 推理中，Prefill 相对 Decode 更容易落到哪类瓶颈？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>Compute bound</td>
+<td>正确</td>
+<td>Prefill 大矩阵并行，偏 compute bound。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Memory bound</td>
+<td>错误</td>
+<td>Decode 才是 memory bound。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>IO bound</td>
+<td>错误</td>
+<td>不是主要 IO 瓶颈。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>网络 bound</td>
+<td>错误</td>
+<td>网络传输不是该推理阶段的主要瓶颈。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5466-q15"><a href="../papers/P5466.html#P5466-q15">P5466-q15</a>（2026-09-18，单选 6 分）</h3>
+<blockquote>
+<p>关于推理前向与训练前向的差别，错误的是</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>推理只需最终结果，训练要保留中间特征做反传</td>
+<td>正确</td>
+<td>推理只需最终结果，训练要保留中间特征做反向传播。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>推理前向与训练前向计算逻辑完全一致，差别只在输入数据</td>
+<td>错误</td>
+<td>推理与训练的计算逻辑不同：推理无梯度、复用 KV Cache、batch 往往更小，不是只差输入数据。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>推理可复用 KV Cache，训练前向不必按逐步解码去缓存 KV</td>
+<td>正确</td>
+<td>推理复用 KV Cache，训练前向不必按逐步解码缓存 KV。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>推理 batch 往往更小，用来折中延迟和吞吐</td>
+<td>正确</td>
+<td>推理 batch 往往更小，用来折中延迟和吞吐。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5345-q11"><a href="../papers/P5345.html#P5345-q11">P5345-q11</a>（2026-09-04，单选 6 分）</h3>
+<blockquote>
+<p>关于深度学习模型训练阶段与推理阶段的核心差异，正确的说法是（ ）</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>训练只需前向传播，不必回传梯度</td>
+<td>错误</td>
+<td>训练需要反向传播，不只前向。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>推理阶段会做反向传播以微调权重</td>
+<td>错误</td>
+<td>推理不做反向传播，也不更新权重。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>推理通常只做前向计算，不回传梯度、也不更新参数</td>
+<td>正确</td>
+<td>推理只做前向，不回传梯度、不更新参数。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>推理与训练都必须经历 Pre 与 Dec 两个阶段</td>
+<td>错误</td>
+<td>Pre/Dec 是 LLM 推理阶段，不是训练必经阶段。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5407-q18"><a href="../papers/P5407.html#P5407-q18">P5407-q18</a>（2026-09-10，多选 8 分）</h3>
+<blockquote>
+<p>关于自回归推理中 Prefill 与 Decode 的差别，正确的有（ ）</p>
+<p>公式版：关于自回归推理中 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathrm">Prefill</span></span></span></span></span> 与 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathrm">Decode</span></span></span></span></span> 的差别，正确的有（ ）</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>Prefill 只出现在生成式模型里，而 Decode 存在于一切模型的推理过程</td>
+<td>错误</td>
+<td>Decode 并非存在于一切模型，非自回归模型没有。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Prefill 耗时大体随输入 token 数增长，Decode 耗时大体随新生成 token 数增长</td>
+<td>正确</td>
+<td>Prefill 随输入长度增长，Decode 随生成 token 数增长。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>Prefill 先计算并写入 KV Cache，Decode 复用缓存、只补当前 token 的 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span></td>
+<td>正确</td>
+<td>Prefill 写 KV Cache，Decode 只补当前 token。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>Prefill 一次吃完整段提示 token，Decode 按 token 逐步推进</td>
+<td>正确</td>
+<td>Prefill 一次处理整段，Decode 逐步推进。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：BCD（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5336-q01"><a href="../papers/P5336.html#P5336-q01">P5336-q01</a>（2026-09-02，单选 6 分）</h3>
+<blockquote>
+<p>LLM 推理里 prefill 与 decode 两个阶段，各自更接近哪类资源瓶颈？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>prefill 逐 token 生成、要反复读权重，瓶颈在显存带宽；decode 大矩阵并行度高，瓶颈在算力</td>
+<td>错误</td>
+<td>prefill 不是逐 token，decode 才是访存瓶颈。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>两个阶段的耗时都由 CPU 线程数决定</td>
+<td>错误</td>
+<td>耗时不由 CPU 线程数决定。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>两个阶段的耗时都由请求的网络传输带宽决定</td>
+<td>错误</td>
+<td>网络带宽不是主要瓶颈。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>prefill主要受算力限制，decode主要受内存/访存限制</td>
+<td>正确</td>
+<td>prefill 计算密集，decode 访存密集。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
+</ul>
+<h2 id="s11">11. 自测</h2>
+<ol>
+<li>
+<p>TTFT 从 0.5s 涨到 1.5s，输出速率不变，最可能是什么变了？</p>
+<details><summary>答案</summary><div class="details-body">输入长度变长，prefill 计算量增加；decode 没变。</div></details>
+</li>
+<li>
+<p>为什么 decode 增大 batch 能提升吞吐？</p>
+<details><summary>答案</summary><div class="details-body">每步的权重读取可以摊到多个请求上，GPU 利用率和带宽效率提高。</div></details>
+</li>
+<li>
+<p>chunked prefill 解决什么问题？</p>
+<details><summary>答案</summary><div class="details-body">长 prompt 一次性 prefill 会阻塞其他请求，分块后可与 decode 交错，平滑延迟。</div></details>
+</li>
+</ol>
+</article>
+</div>
+<nav class="pager">
+  <a class="prev" href="tensor-parallel.html">← 张量并行（Tensor Parallel）</a>
+  <a class="next" href="kernel-fusion.html">算子融合（Kernel Fusion） →</a>
+</nav>
+</main>
+<footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
+<script src="../../assets/app.js"></script>
+
+
+</body>
+</html>

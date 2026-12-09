@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RLHF 策略优化：PPO、GRPO 与 GSPO · AI 学习站</title>
+<meta name="description" content="RLHF 分三步：SFT 打底、训练奖励模型（RM）学人类偏好、用策略优化（PPO/GRPO/GSPO）让语言模型生成高奖励回答。PPO 用 token 级重要性比率和 cli…">
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-root="../../">
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../../index.html">AI 学习站</a>
+    <nav class="sections"><a href="../../q1/index.html" class="on">机考知识卡</a><a href="../../ai-apps/index.html">AI 应用</a></nav>
+    <form class="search-box" action="../../search.html" method="get" role="search">
+      <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
+    </form>
+  </div>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+</header>
+<main class="wrap">
+
+<nav class="crumbs"><a href="../index.html">机考知识卡</a> › <a href="../category/llm-engineering.html">大模型与工程</a></nav>
+<h1 class="card-title">RLHF 策略优化：PPO、GRPO 与 GSPO</h1>
+<div class="card-meta">
+  <span class="pill">大模型与工程</span>
+  <span class="count">考过 <b>15</b> 次</span>
+  <a class="tag" href="../../search.html?q=RLHF">RLHF</a><a class="tag" href="../../search.html?q=PPO">PPO</a><a class="tag" href="../../search.html?q=GRPO">GRPO</a><a class="tag" href="../../search.html?q=GSPO">GSPO</a><a class="tag" href="../../search.html?q=%E9%87%8D%E8%A6%81%E6%80%A7%E9%87%87%E6%A0%B7">重要性采样</a><a class="tag" href="../../search.html?q=%E5%A5%96%E5%8A%B1%E6%A8%A1%E5%9E%8B">奖励模型</a><a class="tag" href="../../search.html?q=KL%E6%83%A9%E7%BD%9A">KL惩罚</a>
+</div>
+<div class="card-layout">
+  <aside class="toc"><details open><summary>目录</summary><ol><li><a href="#s1">一句话结论</a></li><li><a href="#s2">图像化理解</a></li><li><a href="#s3">它解决什么问题、用在哪类问题上</a></li><li><a href="#s4">为什么要用它</a></li><li><a href="#s5">核心公式与计算</a></li><li><a href="#s6">关键性质</a></li><li><a href="#s7">常见错误说法</a></li><li><a href="#s8">常见考法与变式</a></li><li><a href="#s9">延伸问题</a></li><li><a href="#s10">本卡覆盖的真题</a></li><li><a href="#s11">自测</a></li></ol></details></aside>
+  <article class="md"><h2 id="s1">1. 一句话结论</h2>
+<p>RLHF 分三步：SFT 打底、训练奖励模型（RM）学人类偏好、用策略优化（PPO/GRPO/GSPO）让语言模型生成高奖励回答。PPO 用 token 级重要性比率和 clip 限制更新幅度，并加 KL 惩罚防止偏离 SFT 太远；GRPO 用组内相对得分替代 critic；GSPO 把比率从 token 级改成序列级，直接针对长序列中 token 比率连乘的高方差。</p>
+<h2 id="s2">2. 图像化理解</h2>
+<p><img src="assets/rlhf-policy-optimization/fig1-kl-reward.svg" alt="RLHF 的奖励与 KL 权衡" loading="lazy"></p>
+<p>读图要点：</p>
+<ul>
+<li>横轴是策略相对参考模型的 KL，纵轴是奖励模型得分。</li>
+<li>β 越小越激进：奖励高，但 KL 大、容易奖励黑客。</li>
+<li>β 越大越保守：KL 小，但奖励下降、模型学不到新行为。</li>
+<li>常见做法是在奖励和 KL 之间选折中点（图中绿点 β≈0.1）。</li>
+</ul>
+<h2 id="s3">3. 它解决什么问题、用在哪类问题上</h2>
+<ul>
+<li><strong>对齐</strong>：让模型更有用、无害、诚实，符合人类偏好。</li>
+<li><strong>风格/格式控制</strong>：让输出更简洁、更符合 JSON/工具调用格式。</li>
+<li><strong>数学/代码推理</strong>：用可验证的答案作为奖励，GRPO 在此类任务上常用。</li>
+<li><strong>不适用</strong>：没有可靠奖励信号的开放任务（RM 本身不准，优化它只会放大偏差）；有大量高质量示范时，SFT/DPO 可能更简单稳定。</li>
+</ul>
+<h2 id="s4">4. 为什么要用它</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>信号</th>
+<th>优点</th>
+<th>缺点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SFT</td>
+<td>示范答案</td>
+<td>稳定、简单</td>
+<td>只能模仿，不能超越示范；无负样本</td>
+</tr>
+<tr>
+<td>DPO</td>
+<td>偏好对</td>
+<td>不需要在线采样，稳定</td>
+<td>离线，可能过拟合偏好数据</td>
+</tr>
+<tr>
+<td>PPO</td>
+<td>RM 打分 + 在线采样</td>
+<td>能探索、可优化长期奖励</td>
+<td>训练复杂、超参敏感、需 critic</td>
+</tr>
+<tr>
+<td>GRPO</td>
+<td>组内相对得分</td>
+<td>省 critic、适合可验证奖励</td>
+<td>依赖组内区分度、组大小</td>
+</tr>
+<tr>
+<td>GSPO</td>
+<td>序列级比率</td>
+<td>长序列更稳定</td>
+<td>仍是策略梯度，需调参</td>
+</tr>
+</tbody>
+</table></div>
+<p>PPO/GRPO 的优势是「在线探索 + 奖励优化」，能学到 SFT 数据里没有的高分行为；代价是稳定性和工程复杂度。</p>
+<h2 id="s5">5. 核心公式与计算</h2>
+<p>PPO 的 clipped 目标：</p>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8913em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">PPO</span></span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathbb">E</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;">[</span><span class="mop">min</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;">(</span><span class="mord"><span class="mord mathnormal">ρ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathrm">clip</span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">ρ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal">ϵ</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal">ϵ</span><span class="mclose">)</span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;">)</span></span><span class="mclose delimcenter" style="top:0em;">]</span></span></span></span></span></span></div>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">ρ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:2.3689em;vertical-align:-0.9419em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3488em;margin-left:-0.0278em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="katex-sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">old</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1512em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2559em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.9419em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></div>
+<p>KL 惩罚：</p>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0489em;vertical-align:-0.247em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8019em;"><span style="top:-2.453em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathrm">KL</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">⋅</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∥</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">ref</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">⋅</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mclose delimcenter" style="top:0em;">)</span></span></span></span></span></span></div>
+<p>GSPO 用序列级比率：</p>
+<div class="math-display"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7167em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">ρ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">seq</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:2.6779em;vertical-align:-0.95em;"></span><span class="minner"><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size3">(</span></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3488em;margin-left:-0.0278em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="katex-sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">old</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1512em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2559em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.9419em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size3">)</span></span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:1.7279em;"><span style="top:-3.9029em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1/∣</span><span class="mord mathnormal mtight" style="margin-right:0.0359em;">y</span><span class="mord mtight">∣</span></span></span></span></span></span></span></span></span></span></span></span></span></div>
+<p><strong>手算例子</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">ϵ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.2</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span>。</p>
+<ul>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">ρ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1.1</span></span></span></span>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">min</span><span class="mopen">(</span><span class="mord">2.2</span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathrm">clip</span></span><span class="mopen">(</span><span class="mord">1.1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.8</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1.2</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">min</span><span class="mopen">(</span><span class="mord">2.2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2.2</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2.2</span></span></span></span>，正常更新。</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">ρ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1.5</span></span></span></span>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">min</span><span class="mopen">(</span><span class="mord">3.0</span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1.2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2.4</span></span></span></span>，被 clip 限制，避免一次更新过大。</li>
+<li><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">ρ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.5</span></span></span></span>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">min</span><span class="mopen">(</span><span class="mord">1.0</span><span class="mpunct">,</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.8</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1.0</span></span></span></span>，同样被截断。</li>
+<li>若 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>，clip 会阻止比率向「更差」的方向走太远。</li>
+</ul>
+<h2 id="s6">6. 关键性质</h2>
+<ol>
+<li><strong>重要性比率衡量新旧策略差异</strong>：<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 表示没变；离 1 越远，更新越激进。</li>
+<li><strong>clip 限制单步更新</strong>：比率超出 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ϵ</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">ϵ</span><span class="mclose">]</span></span></span></span> 后梯度被截断，训练更稳。</li>
+<li><strong>KL 惩罚防漂移</strong>：约束当前策略不要离参考模型太远，保住语言能力。</li>
+<li><strong>PPO 是 on-policy</strong>：每轮更新后旧数据作废，需要重新采样。</li>
+<li><strong>GRPO 省掉 critic</strong>：用同一 prompt 的多个回答的组内均值/标准差做优势。</li>
+<li><strong>GSPO 用序列级比率</strong>：避免 token 级比率在长序列上连乘导致方差爆炸。</li>
+<li><strong>奖励模型会被过优化</strong>：策略找到 RM 的盲区，分数很高但人类评价差，这就是 reward hacking。</li>
+</ol>
+<h2 id="s7">7. 常见错误说法</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>错误说法</th>
+<th>为什么错</th>
+<th>正确说法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PPO 用 token 级比率是为了增强探索</td>
+<td>比率是重要性采样权重，不是探索机制</td>
+<td>探索靠采样温度/熵正则</td>
+</tr>
+<tr>
+<td>重要性比率可以任意大，不受限制</td>
+<td>PPO 用 clip 限制比率</td>
+<td>比率超出范围会被截断</td>
+</tr>
+<tr>
+<td>KL 惩罚是可有可无的</td>
+<td>没有 KL 约束，策略会漂移、语言能力崩坏</td>
+<td>KL 是对齐训练的关键稳定项</td>
+</tr>
+<tr>
+<td>GRPO 仍然需要单独训练 critic</td>
+<td>GRPO 用组内相对得分替代 critic</td>
+<td>GRPO 不需要 critic</td>
+</tr>
+<tr>
+<td>GSPO 是为了纠正奖励模型偏差</td>
+<td>它改的是比率粒度，降低方差</td>
+<td>奖励偏差要靠 RM 数据/校准</td>
+</tr>
+<tr>
+<td>奖励模型直接修改模型权重</td>
+<td>RM 只打分，更新由 PPO 等完成</td>
+<td>RM 是奖励信号，不是优化器</td>
+</tr>
+<tr>
+<td>RLHF 一定比 SFT 好</td>
+<td>奖励模型不准时 RLHF 会放大偏差</td>
+<td>取决于奖励信号质量</td>
+</tr>
+<tr>
+<td>PPO 是 off-policy，可以反复用旧数据</td>
+<td>PPO 是 on-policy，旧数据很快失效</td>
+<td>需要重新采样</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s8">8. 常见考法与变式</h2>
+<ul>
+<li><strong>流程排序</strong>：SFT → RM → PPO/GRPO。</li>
+<li><strong>比率与 clip</strong>：给 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">A</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">ϵ</span></span></span></span>，算 clipped 目标。</li>
+<li><strong>KL 作用</strong>：问为什么要加 KL、<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span> 大/小会怎样。</li>
+<li><strong>GRPO vs PPO</strong>：问 critic、组内标准化、显存差异。</li>
+<li><strong>GSPO</strong>：问序列级比率解决什么问题（长序列高方差）。</li>
+<li><strong>reward hacking</strong>：给「分数高但人类评价差」的现象，问原因与对策。</li>
+</ul>
+<h2 id="s9">9. 延伸问题</h2>
+<ol>
+<li>
+<p><strong>为什么 PPO 要用重要性采样？</strong>
+数据由旧策略 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">old</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 采集，但目标是更新新策略 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。重要性比率 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">θ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">/</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">π</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">old</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 把旧数据上的期望修正为新策略下的期望，允许一次采样做多步梯度更新。</p>
+</li>
+<li>
+<p><strong>clip 为什么能稳定训练？</strong>
+比率偏离 1 太远时，策略更新会非常大；clip 把比率截断在 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ϵ</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">ϵ</span><span class="mclose">]</span></span></span></span>，目标函数对该样本的梯度变为 0，避免一步走太远。它是「信任域」的简化实现。</p>
+</li>
+<li>
+<p><strong>GRPO 的优势怎么算？</strong>
+对同一 prompt 采样 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">G</span></span></span></span> 个回答，得到奖励 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">G</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，优势 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1.0968em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.9468em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal">A</span></span><span style="top:-3.2523em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1111em;"><span class="mord">^</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathrm">mean</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mclose">))</span><span class="mord">/</span><span class="mord"><span class="mord mathrm">std</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mclose">)</span></span></span></span>。不需要 critic，显存省很多；但组内奖励都相同（全对/全错）时优势为 0，没有学习信号。</p>
+</li>
+<li>
+<p><strong>GSPO 为什么用序列级比率？</strong>
+token 级比率在长序列上连乘，方差随长度放大，且单个 token 的比率波动会破坏整条序列的更新。序列级比率把整条回答当一个动作，权重更稳定，尤其适合长链推理。</p>
+</li>
+<li>
+<p><strong>KL 系数 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span> 怎么调？</strong>
+<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span> 大则策略贴近参考模型、探索少、奖励提升慢；<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span> 小则奖励提升快但容易漂移/语言崩坏。常用自适应 KL：超过目标 KL 就增大 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span></span></span></span>，低于就减小。</p>
+</li>
+<li>
+<p><strong>reward hacking 怎么缓解？</strong>
+提高 RM 数据质量与多样性、加 KL 约束、奖励集成/不确定性惩罚、用可验证奖励（单元测试、数学答案）、定期人工评估、早停。核心是让奖励信号更难被「钻空子」。</p>
+</li>
+</ol>
+<h2 id="s10">10. 本卡覆盖的真题</h2>
+<p>按子主题索引（题号）：</p>
+<ul>
+<li><strong>概念与辨析</strong>：P99-q03、P93-q07、P52-q06</li>
+<li><strong>计算与推导</strong>：P5197-q15、P124-q03、P5345-q06</li>
+<li><strong>工程与实践</strong>：P136-q11、P129-q13、P119-q11、P116-q02、P96-q03、P5457-q11、P110-q10、P5407-q06、P5393-q07</li>
+</ul>
+<h3 id="P5197-q15"><a href="../papers/P5197.html#P5197-q15">P5197-q15</a>（2026-08-05，单选 6 分）<span class="flag flag-dispute">有争议</span></h3>
+<blockquote>
+<p>GSPO 在计算重要性采样时改用序列级（sequence-level）比率，而不是逐 token 的比率，这样设计主要是为了解决什么问题？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>增强策略探索的多样性</td>
+<td>错误</td>
+<td>序列级比率不是为了增强探索，它改变的是重要性权重的粒度。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>减少长序列中 token 级比率（token-level ratio）的高方差问题。</td>
+<td>正确</td>
+<td>逐 token 比率在长序列上连乘，方差随长度放大；序列级比率把整条回答当一个动作，权重更稳定。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>纠正奖励模型打分的系统性偏差</td>
+<td>错误</td>
+<td>奖励模型的系统性偏差要靠奖励校准/数据质量解决，不是比率粒度能纠正的。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>把整个算法变成彻底的 off-policy 训练</td>
+<td>错误</td>
+<td>GSPO 仍是策略优化算法，不是把训练变成彻底 off-policy。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P136-q11"><a href="../papers/P136.html#P136-q11">P136-q11</a>（2026-11-19，单选 6 分）</h3>
+<blockquote>
+<p>在 RLHF 训练流程中，奖励模型（RM）最核心的功能是？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>奖励模型直接修改基座模型的权重，让输出文本质量更高。</td>
+<td>错误</td>
+<td>RM 不直接改基座权重，更新由策略优化完成。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>奖励模型本身是一个强化学习智能体，通过与环境交互学会回答问题。</td>
+<td>错误</td>
+<td>RM 不是与环境交互的智能体，它是打分模型。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>奖励模型充当人类偏好的可微分代理，把人主观、不可导的好坏判断，转成能用于优化语言模型的连续奖励信号。</td>
+<td>正确</td>
+<td>RM 学习人类偏好，输出标量奖励，作为策略优化的可微代理。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>奖励模型负责学习人类的写作风格，让 PPO 阶段产出更接近人写的文本。</td>
+<td>错误</td>
+<td>RM 学的是偏好排序，不是写作风格本身。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P129-q13"><a href="../papers/P129.html#P129-q13">P129-q13</a>（2026-11-10，单选 6 分）</h3>
+<blockquote>
+<p>在对齐阶段训练奖励模型（Reward Model）时，其监督信号主要来自</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>未训练模型的随机输出</td>
+<td>错误</td>
+<td>随机输出没有偏好信号。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>人类对同一提示下候选回复的偏好标注</td>
+<td>正确</td>
+<td>人类偏好标注（A 比 B 好）是 RM 的主要监督信号。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>SFT 阶段的标注问答对</td>
+<td>错误</td>
+<td>SFT 问答对教模型回答，不教偏好排序。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>策略模型的 rollout 采样轨迹</td>
+<td>错误</td>
+<td>rollout 是策略优化阶段的数据，不是 RM 的监督信号。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P124-q03"><a href="../papers/P124.html#P124-q03">P124-q03</a>（2026-11-03，单选 6 分）</h3>
+<blockquote>
+<p>RLHF 里训练奖励模型（RM）是为了解决什么？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>把人类对回答好坏的离散、不可导偏好，转成可供策略梯度使用的连续标量分数</td>
+<td>正确</td>
+<td>RM 学习偏好排序，输出标量奖励，供策略梯度使用。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>让 RM 作为智能体与策略网络对弈，从中学会作答</td>
+<td>错误</td>
+<td>RM 不是与环境对弈的智能体。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>直接改写基座模型权重，让输出拿到更高分</td>
+<td>错误</td>
+<td>RM 不直接改基座权重。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>模仿人类行文风格，供后续阶段生成更口语的文本</td>
+<td>错误</td>
+<td>RM 学偏好，不是模仿文风。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P119-q11"><a href="../papers/P119.html#P119-q11">P119-q11</a>（2026-10-27，单选 6 分）</h3>
+<blockquote>
+<p>RLHF 流程中训练奖励模型，主要用哪类数据作监督信号？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>未训练的随机权重</td>
+<td>错误</td>
+<td>随机权重没有偏好信息。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>指令微调用的标注问答对</td>
+<td>错误</td>
+<td>SFT 问答对教回答，不教偏好。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>人类对同一提示下候选回复的偏好排序</td>
+<td>正确</td>
+<td>偏好排序是 RM 的监督信号。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>策略网络的蒙特卡罗 rollout</td>
+<td>错误</td>
+<td>rollout 是策略优化数据。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P116-q02"><a href="../papers/P116.html#P116-q02">P116-q02</a>（2026-10-22，单选 6 分）</h3>
+<blockquote>
+<p>语言模型对齐阶段要先训练奖励模型。其监督数据主要来自？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>策略网络的蒙特卡罗 rollout</td>
+<td>错误</td>
+<td>rollout 是策略优化数据。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>指令微调用的标注问答对</td>
+<td>错误</td>
+<td>SFT 问答对不教偏好。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>人类对候选回复的偏好排序</td>
+<td>正确</td>
+<td>偏好排序是 RM 的监督信号。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>未训练的随机权重</td>
+<td>错误</td>
+<td>该选项的表述不成立：随机权重没有信息。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P99-q03"><a href="../papers/P99.html#P99-q03">P99-q03</a>（2026-10-09，单选 6 分）</h3>
+<blockquote>
+<p>RLHF 里，奖励模型主要做什么？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>直接改写基座权重，让生成的句子质量更高</td>
+<td>错误</td>
+<td>RM 不直接改写基座权重。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>自己就是强化学习体，靠和语言模型互动学会作答</td>
+<td>错误</td>
+<td>不是与环境互动的智能体。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>目标是模仿人类文风，好让 PPO 写出更像人说的话</td>
+<td>错误</td>
+<td>RM 学的不是文风，而是偏好。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>把人对答案好坏的主观判断变成连续可导的奖励，用来优化语言模型</td>
+<td>正确</td>
+<td>RM 把偏好转成可微奖励代理。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P96-q03"><a href="../papers/P96.html#P96-q03">P96-q03</a>（2026-09-22，单选 6 分）</h3>
+<blockquote>
+<p>RLHF 里过度优化奖励模型会出现奖励黑客。下列哪项不属于这类现象？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>为拿高分把回答写得很长，因为奖励模型把“更长”当成“更好”</td>
+<td>正确</td>
+<td>长度偏置让策略把答案写长来刷分，属于奖励黑客。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>不知道答案时仍编造听起来合理的内容，以显得有帮助</td>
+<td>正确</td>
+<td>编造内容迎合奖励，属于奖励黑客。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>面对预训练没见过的新领域问题，给不出正确回答</td>
+<td>错误</td>
+<td>面对新领域给不出正确回答是能力不足，不属于奖励黑客或过优化。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>多轮对话后风格和价值取向逐渐偏离 SFT，与常见人类偏好不一致</td>
+<td>正确</td>
+<td>多轮后风格和价值取向偏离 SFT，属于过优化。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5457-q11"><a href="../papers/P5457.html#P5457-q11">P5457-q11</a>（2026-09-16，单选 6 分）</h3>
+<blockquote>
+<p>PPO（近端策略优化）在 RLHF 流程里主要用来做什么？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>训练奖励模型</td>
+<td>错误</td>
+<td>该选项的表述不成立：RM 是上一步。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>做语言模型预训练</td>
+<td>错误</td>
+<td>PPO 不是预训练。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>按奖励信号微调语言模型</td>
+<td>正确</td>
+<td>该选项的表述成立：用奖励微调策略。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>采集人类偏好标注</td>
+<td>错误</td>
+<td>该选项的表述不成立：偏好标注是数据。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：C（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5345-q06"><a href="../papers/P5345.html#P5345-q06">P5345-q06</a>（2026-09-04，单选 6 分）</h3>
+<blockquote>
+<p>与 PPO 相比，GRPO 在估计优势时最主要的不同是什么？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>可以完全脱离环境，只做离线更新</td>
+<td>错误</td>
+<td>GRPO 仍需与环境/策略采样，不是纯离线。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>不必采样，直接对已有语料求导</td>
+<td>错误</td>
+<td>仍需采样生成回答，不能只对已有语料求导。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>仍需额外训练一个价值网络（critic）来估计优势</td>
+<td>错误</td>
+<td>GRPO 不需要单独训练 critic。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>用同一组样本的相对奖励估计优势，从而不再单独训练 critic</td>
+<td>正确</td>
+<td>用同一组样本的相对奖励估计优势，省掉 critic。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P110-q10"><a href="../papers/P110.html#P110-q10">P110-q10</a>（2026-10-20，单选 6 分）</h3>
+<blockquote>
+<p>用奖励模型做 RLHF 时，下面哪一项不算奖励黑客，也不是对奖励模型的过优化？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>奖励偏向长回复，策略就把答案越写越长</td>
+<td>正确</td>
+<td>长度偏置是典型奖励黑客：策略学会把答案写长来刷分。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>碰到预训练没覆盖的新领域，答案对不上</td>
+<td>错误</td>
+<td>新领域答不上属于能力不足，不是奖励黑客，也不是对奖励模型的过优化。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>不知道答案时仍编一段听着完整的内容去换分</td>
+<td>正确</td>
+<td>不知道答案仍编造内容换分，是奖励黑客。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>聊过几轮后，口吻和价值取向离开了微调阶段的偏好</td>
+<td>正确</td>
+<td>多轮后口吻和价值取向漂移，属于对奖励模型的过优化。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P93-q07"><a href="../papers/P93.html#P93-q07">P93-q07</a>（2026-09-17，单选 4 分）</h3>
+<blockquote>
+<p>RLHF 中奖励模型（RM）的作用，下列哪项最准确？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>奖励模型本身是强化学习智能体，通过与策略网络对弈学习如何作答</td>
+<td>错误</td>
+<td>RM 不是与策略对弈的智能体。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>奖励模型直接改写基座模型权重，使输出更高分</td>
+<td>错误</td>
+<td>RM 不直接改写基座权重。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>奖励模型学习模仿人类文风，供后续阶段生成更口语化文本</td>
+<td>错误</td>
+<td>RM 不是在模仿文风，而是给回答打分。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>奖励模型把人类对回答优劣的不可导判断，映射成可微的连续奖励，供策略优化使用</td>
+<td>正确</td>
+<td>RM 把不可导的人类判断变成可微奖励。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：D（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P52-q06"><a href="../papers/P52.html#P52-q06">P52-q06</a>（2026-09-15，单选 4 分）</h3>
+<blockquote>
+<p>RLHF 中奖励模型（RM）的作用最贴近哪一项？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>直接改写基座权重以提高生成质量</td>
+<td>错误</td>
+<td>RM 不直接改写基座权重。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>把人类对回答好坏的偏好转成可微的连续奖励，供后续强化学习使用</td>
+<td>正确</td>
+<td>RM 输出标量奖励供 PPO 使用。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>学习模仿人类文风，好在 PPO 阶段生成更像人话的文本</td>
+<td>错误</td>
+<td>RM 不是模仿文风。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>自身作为强化学习智能体，与语言模型交互以给出最佳回答</td>
+<td>错误</td>
+<td>RM 不是强化学习智能体。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5407-q06"><a href="../papers/P5407.html#P5407-q06">P5407-q06</a>（2026-09-10，单选 4 分）</h3>
+<blockquote>
+<p>在 RLHF 流程中，奖励模型（reward model）的拟合主要建立在哪类信号上?</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>蒙特卡洛轨迹采样</td>
+<td>错误</td>
+<td>蒙特卡洛轨迹不是 RM 的训练信号。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>人类对候选回复的偏好比较或排序</td>
+<td>正确</td>
+<td>RM 用成对偏好或排序学习打分。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>网络权重的随机初始化</td>
+<td>错误</td>
+<td>随机初始化不是训练信号。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>纯监督微调语料本身</td>
+<td>错误</td>
+<td>SFT 语料用于监督微调，不直接训 RM。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：B（独立判断；机构答案：未知）</li>
+</ul>
+<h3 id="P5393-q07"><a href="../papers/P5393.html#P5393-q07">P5393-q07</a>（2026-09-08，单选 6 分）</h3>
+<blockquote>
+<p>园区导览助手先用监督微调打底，再用人类偏好评分器做对齐。过度追逐评分器分数会出现“奖励黑客”或过优化。以下哪个现象不属于这类典型表现？</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>选项</th>
+<th>内容</th>
+<th>判断</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>模型在面对它在预训练阶段从未见过的，全新的领域知识问题时，无法给出准确的回答。</td>
+<td>错误</td>
+<td>新领域知识缺失属于能力/分布外问题，不是奖励黑客或过优化。</td>
+</tr>
+<tr>
+<td>B</td>
+<td>评分器若把“带表情和客套话”当成优质回复，模型就会在每句后堆大量无信息礼貌用语刷分。</td>
+<td>正确</td>
+<td>堆无信息礼貌用语刷分是奖励黑客。</td>
+</tr>
+<tr>
+<td>C</td>
+<td>多轮对话后开始迎合评分器里被放大的“绝对肯定”口吻，把不确定事实说成百分之百。</td>
+<td>正确</td>
+<td>迎合绝对肯定口吻、把不确定说成确定是过优化。</td>
+</tr>
+<tr>
+<td>D</td>
+<td>为了显得已经办结，会捏造工单号和并不存在的处理进度。</td>
+<td>正确</td>
+<td>捏造工单号和处理进度是奖励黑客。</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>答案</strong>：A（独立判断；机构答案：未知）</li>
+</ul>
+<h2 id="s11">11. 自测</h2>
+<ol>
+<li>
+<p><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.4306em;"></span><span class="mord mathnormal">ϵ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.2</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.7</span></span></span></span>，<span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.6833em;"></span><span class="mord mathnormal">A</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span>，clipped 目标是多少？</p>
+<details><summary>答案</summary><div class="details-body"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">min</span><span class="mopen">(</span><span class="mord">2.1</span><span class="mpunct">,</span></span><span class="mspace katex-newline"></span><span class="katex-base"><span class="katex-strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.8</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">3</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">min</span><span class="mopen">(</span><span class="mord">2.1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2.4</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">2.1</span></span></span></span>。</div></details>
+</li>
+<li>
+<p>GRPO 中一组奖励为 [1,0,0,1]，优势是多少？</p>
+<details><summary>答案</summary><div class="details-body">均值 0.5，标准差 0.5，优势 <span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">−</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">−</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mclose">]</span></span></span></span>。</div></details>
+</li>
+<li>
+<p>为什么 RLHF 需要参考模型？</p>
+<details><summary>答案</summary><div class="details-body">用 KL 约束当前策略不要偏离 SFT 太远，防止奖励过优化导致语言能力崩坏。</div></details>
+</li>
+</ol>
+</article>
+</div>
+<nav class="pager">
+  <a class="prev" href="tokenization.html">← 分词与子词算法：BPE、WordPiece、Unigram</a>
+  <a class="next" href="quantization.html">模型量化：INT8、INT4 与 PTQ/QAT →</a>
+</nav>
+</main>
+<footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
+<script src="../../assets/app.js"></script>
+
+
+</body>
+</html>

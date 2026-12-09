@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网络结构 · AI 学习站</title>
+<meta name="description" content="个人 AI 学习笔记：华为 AI 方向机考知识卡与 AI 应用项目。">
+<link rel="stylesheet" href="../../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+</head>
+<body data-root="../../">
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../../index.html">AI 学习站</a>
+    <nav class="sections"><a href="../../q1/index.html" class="on">机考知识卡</a><a href="../../ai-apps/index.html">AI 应用</a></nav>
+    <form class="search-box" action="../../search.html" method="get" role="search">
+      <input type="search" name="q" placeholder="搜索卡片、标签、题目" aria-label="搜索">
+    </form>
+  </div>
+  <nav class="subnav"><div class="wrap"><a href="../../q1/index.html">总览</a><a href="../../q1/category/index.html" class="on">分类</a><a href="../../q1/papers/index.html">按场次</a><a href="../../q1/quiz.html">刷题</a></div></nav>
+</header>
+<main class="wrap">
+<nav class="crumbs"><a href="../index.html">机考知识卡</a> › <a href="index.html">分类</a></nav>
+<h1>网络结构</h1><p class="muted">12 张卡，按考过的次数排序。</p>
+<ul class="card-grid"><li class="tile"><a href="../cards/attention-mechanism.html">
+    <b>自注意力与缩放点积注意力</b><span class="count">考过 25 次</span>
+    <span class="desc">自注意力让每个 token 用 Query 去和所有 token 的 Key 做点积，得到相关性分数，softmax 归一化成权重，再对 Value 加权求和。标准公式是 \m…</span></a></li><li class="tile"><a href="../cards/transformer-architecture.html">
+    <b>Transformer 架构：编码器、解码器与 Pre-LN</b><span class="count">考过 10 次</span>
+    <span class="desc">Transformer 由多层「自注意力 + 前馈网络 + 残差 + 归一化」堆叠而成。编码器自注意力无掩码、双向，用来理解完整输入；解码器自注意力带因果掩码、只能看左边，用来…</span></a></li><li class="tile"><a href="../cards/multimodal-basics.html">
+    <b>多模态任务与视觉-语言模型</b><span class="count">考过 6 次</span>
+    <span class="desc">多模态模型把图像、文本、音频等不同模态映射到可交互的表示空间。VQA 是「图像 + 文本问题 → 文本答案」；图文检索是「双塔编码 + 对比学习」；图像描述是「图像 → 文本」…</span></a></li><li class="tile"><a href="../cards/cnn-basics.html">
+    <b>卷积神经网络基础：卷积、池化与感受野</b><span class="count">考过 6 次</span>
+    <span class="desc">卷积层用一个小核在空间上滑动，做局部加权求和，因此有局部连接和权重共享两个先验；池化降低空间分辨率、扩大有效感受野。感受野是输出上一个神经元能看到的输入区域，由核大小、步长、膨…</span></a></li><li class="tile"><a href="../cards/rnn-lstm.html">
+    <b>RNN 与 LSTM：序列建模与梯度问题</b><span class="count">考过 6 次</span>
+    <span class="desc">RNN 用同一个隐藏状态在时间步间递推：h_t=\tanh(W_hh_{t-1}+W_xx_t+b)，能处理变长序列，但按时间展开后梯度要连乘同一个权重矩阵，容易消失/爆炸。L…</span></a></li><li class="tile"><a href="../cards/video-multimodal-tokens.html">
+    <b>视频理解模型中的视觉 Token</b><span class="count">考过 4 次</span>
+    <span class="desc">视频是多出一维时间的图像。Video-LLaVA、LLaVA-NeXT-Video 这类「视觉编码器 + LLM」模型，通常先对视频采样若干帧，每帧过 ViT 得到一组 pat…</span></a></li><li class="tile"><a href="../cards/attention-variants.html">
+    <b>注意力变体：MHA、MQA、GQA 与 MLA</b><span class="count">考过 4 次</span>
+    <span class="desc">标准多头注意力（MHA）每个 Query 头都有独立的 K/V 头，KV Cache 最大。MQA 让所有 Query 头共享 1 组 K/V，KV 最小但精度可能下降；GQA…</span></a></li><li class="tile"><a href="../cards/positional-encoding.html">
+    <b>位置编码（Positional Encoding）</b><span class="count">考过 3 次</span>
+    <span class="desc">自注意力对 token 的排列是置换不变的：把句子打乱，注意力输出只是跟着打乱，模型无法知道谁在前谁在后。位置编码把「第几个位置」写进 token 表示（加性向量或对 Q/K …</span></a></li><li class="tile"><a href="../cards/contrastive-learning.html">
+    <b>对比学习与 InfoNCE</b><span class="count">考过 2 次</span>
+    <span class="desc">对比学习不预测标签，而是学习一个嵌入空间：让同一实例的不同视图（正样本对）靠近，让不同实例（负样本）远离。核心损失是 InfoNCE：在「一个正样本 + 多个负样本」里做分类，…</span></a></li><li class="tile"><a href="../cards/residual-connections.html">
+    <b>残差连接（Residual Connections）</b><span class="count">考过 1 次</span>
+    <span class="desc">残差块把输出写成 y=x+F(x)，让网络学习「残差」F(x)=y-x，而不是直接学完整映射。主路 x 是恒等映射，梯度可以沿它直接回传，缓解深层网络的退化/梯度消失；如果某一…</span></a></li><li class="tile"><a href="../cards/object-detection-loss.html">
+    <b>目标检测定位损失：IoU、GIoU、DIoU 与 CIoU</b><span class="count">考过 1 次</span>
+    <span class="desc">IoU 用交集/并集衡量两个框的重叠，具有尺度不变性，但两框不相交时梯度为 0、且不区分对齐方式。GIoU 加入最小闭包框惩罚，DIoU 加入归一化中心距离，CIoU 再进一步…</span></a></li><li class="tile"><a href="../cards/audio-features.html">
+    <b>音频特征：从波形到 Mel 频谱图</b><span class="count">考过 1 次</span>
+    <span class="desc">音频原始波形是一维时序采样。多模态模型最常用二维特征「Mel 频谱图」：先分帧做 STFT 得到时频图，再用 Mel 滤波器组把频率轴压到符合人耳感知的刻度。它保留了时间与频率…</span></a></li></ul>
+</main>
+<footer class="foot"><div class="wrap">个人学习笔记 · 纯静态站点</div></footer>
+<script src="../../assets/app.js"></script>
+
+
+</body>
+</html>
